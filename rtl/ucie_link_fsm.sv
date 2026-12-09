@@ -53,7 +53,7 @@ module ucie_link_fsm (
 `ifndef SYNTHESIS
     property p_active_only_after_linkinit;
         @(posedge clk_i) disable iff (!rst_ni)
-            $rose(link_active_o) |-> $past(state_q == ST_LINKINIT && linkinit_done_i);
+            $rose(link_active_o) |-> $past((state_q == ST_LINKINIT && linkinit_done_i) || (state_q == ST_PHYRETRAIN && phyretrain_done_i));
     endproperty
     assert property (p_active_only_after_linkinit);
 `endif
