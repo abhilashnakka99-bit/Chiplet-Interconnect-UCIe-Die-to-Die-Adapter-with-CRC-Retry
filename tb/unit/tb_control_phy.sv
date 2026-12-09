@@ -59,6 +59,11 @@ module tb_control_phy;
       lane_map_i[lane*4+:4]=lane[3:0];
     end
     #1;
+    $display("LANE PAIR s=%h %h %h %h %h %h %h %h comparisons=%b%b%b%b%b%b mask=%b",
+      u_lane.s0,u_lane.s1,u_lane.s2,u_lane.s3,u_lane.s4,u_lane.s5,u_lane.s6,u_lane.s7,
+      (u_lane.s0!=u_lane.s1),(u_lane.s0!=u_lane.s2),(u_lane.s0!=u_lane.s3),
+      (u_lane.s1!=u_lane.s2),(u_lane.s1!=u_lane.s3),(u_lane.s2!=u_lane.s3),
+      lane_map_valid);
     if(!lane_map_valid || lane_data_o!==lane_data_i)
       $fatal(1,"lane identity mapping: valid=%b map=%h out=%h expected=%h",lane_map_valid,lane_map_i,lane_data_o,lane_data_i);
 
