@@ -1,48 +1,27 @@
 // 16-lane byte remapper.
 // lane_map_i[dst*4 +: 4] selects the source byte lane for destination lane dst.
-// The map is valid iff all 16 source indices are selected (16 destinations,
-// 16 possible source indices), which is equivalent to a permutation.
+// A legal map is a permutation of all 16 source lanes.
 module ucie_lane_remap_16 (
     input  logic [127:0] data_i,
     input  logic [63:0]  lane_map_i,
     output wire  [127:0] data_o,
     output wire          map_valid_o
 );
-    function automatic logic [15:0] decode_onehot(input logic [3:0] selector);
-        begin
-            case (selector)
-                4'd0:  decode_onehot=16'h0001;
-                4'd1:  decode_onehot=16'h0002;
-                4'd2:  decode_onehot=16'h0004;
-                4'd3:  decode_onehot=16'h0008;
-                4'd4:  decode_onehot=16'h0010;
-                4'd5:  decode_onehot=16'h0020;
-                4'd6:  decode_onehot=16'h0040;
-                4'd7:  decode_onehot=16'h0080;
-                4'd8:  decode_onehot=16'h0100;
-                4'd9:  decode_onehot=16'h0200;
-                4'd10: decode_onehot=16'h0400;
-                4'd11: decode_onehot=16'h0800;
-                4'd12: decode_onehot=16'h1000;
-                4'd13: decode_onehot=16'h2000;
-                4'd14: decode_onehot=16'h4000;
-                4'd15: decode_onehot=16'h8000;
-                default: decode_onehot=16'h0000;
-            endcase
-        end
-    endfunction
-
     wire [15:0] lane_sel_oh [0:15];
     wire [15:0] coverage_mask;
 
+    // Decode each four-bit selector to a one-hot source mask.
+    // The shift expression is sized to 16 bits and avoids simulator-specific
+    // function argument behaviour on variable part-select expressions.
     generate
         for (genvar lane = 0; lane < 16; lane++) begin : g_decode
-            assign lane_sel_oh[lane] = decode_onehot(lane_map_i[lane*4 +: 4]);
+            assign lane_sel_oh[lane] =
+                (16'h0001 << lane_map_i[lane*4 +: 4]);
         end
     endgenerate
 
-    // Since there are exactly 16 selectors and a 16-element destination set,
-    // complete coverage means no selector can be duplicated.
+    // With 16 selectors and 16 possible source lanes, complete coverage
+    // proves that every source is selected exactly once.
     assign coverage_mask = lane_sel_oh[0]  | lane_sel_oh[1]  |
                            lane_sel_oh[2]  | lane_sel_oh[3]  |
                            lane_sel_oh[4]  | lane_sel_oh[5]  |
@@ -53,6 +32,7 @@ module ucie_lane_remap_16 (
                            lane_sel_oh[14] | lane_sel_oh[15];
     assign map_valid_o = (coverage_mask == 16'hffff);
 
+    // Statically decoded 16:1 byte mux for each destination lane.
     generate
         for (genvar dst = 0; dst < 16; dst++) begin : g_lane_mux
             wire [3:0] src;
