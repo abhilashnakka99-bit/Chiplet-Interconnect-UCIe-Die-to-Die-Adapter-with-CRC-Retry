@@ -20,7 +20,7 @@ module tb_control_phy;
     .a_tx_valid_i(a_tx_valid),.a_tx_ready_o(a_tx_ready),.a_tx_data_i(a_tx_data),.a_rx_valid_o(a_rx_valid),.a_rx_ready_i(a_rx_ready),.a_rx_data_o(a_rx_data),
     .b_tx_valid_i(b_tx_valid),.b_tx_ready_o(b_tx_ready),.b_tx_data_i(b_tx_data),.b_rx_valid_o(b_rx_valid),.b_rx_ready_i(b_rx_ready),.b_rx_data_o(b_rx_data));
   ucie_behavioral_phy u_phy(.clk_i,.rst_ni,.tx_valid_i(phy_tx_valid),.tx_ready_o(phy_tx_ready),.tx_data_i(phy_tx_data),.error_mask_i(phy_error_mask),.drop_i(phy_drop),.rx_valid_o(phy_rx_valid),.rx_ready_i(phy_rx_ready),.rx_data_o(phy_rx_data),.error_injected_o(phy_error_event),.drop_event_o(phy_drop_event),.injected_count_o(phy_injected_count),.dropped_count_o(phy_dropped_count));
-  ucie_lane_remap_16 u_lane(.data_i(lane_data_i),.lane_map_i(lane_map_i),.data_o(lane_data_o),.map_valid_o(lane_map_valid));
+  ucie_lane_remap_16 u_lane(lane_data_i,lane_map_i,lane_data_o,lane_map_valid);
   ucie_seq_counter u_seq(.clk_i,.rst_ni,.allocate_i(seq_alloc),.sequence_o);
   task automatic tick; @(posedge clk_i); #1; endtask
 
@@ -52,7 +52,7 @@ module tb_control_phy;
     phy_tx_valid=1; phy_drop=1; tick(); phy_tx_valid=0; phy_drop=0;
     if(!phy_drop_event || phy_dropped_count!=1) $fatal(1,"PHY drop injection");
     for(int lane=0;lane<16;lane++) begin lane_data_i[lane*8+:8]=8'hA0+lane; lane_map_i[lane*4+:4]=lane[3:0]; end
-    #1; $display("LANE DEBUG map=%h valid=%b in=%h out=%h",lane_map_i,lane_map_valid,lane_data_i,lane_data_o); if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
+    #1; $display("LANE DEBUG map=%h valid=%b in=%h child_in=%h child_map=%h out=%h",lane_map_i,lane_map_valid,lane_data_i,u_lane.data_i,u_lane.lane_map_i,lane_data_o); if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
     lane_map_i[7:4]=0; #1; if(lane_map_valid) $fatal(1,"duplicate lane map was accepted");
     seq_alloc=1; tick(); seq_alloc=0; if(sequence_o!=2) $fatal(1,"sequence allocator");
     $display("PASS: link states, PDS padding helper, sideband, behavioral PHY, lane map and sequence counter"); $finish;
