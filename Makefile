@@ -9,7 +9,7 @@ RTL_RETRY := rtl/ucie_ack_nak_decoder.sv rtl/ucie_tx_replay_buffer.sv rtl/ucie_r
 RTL_TX_TOP := $(RTL_HEADER) rtl/ucie_ack_nak_decoder.sv rtl/ucie_retry_timeout_ctrl.sv rtl/ucie_crc16_gen.sv $(RTL_FORMAT) rtl/ucie_tx_replay_buffer.sv rtl/ucie_tx_adapter_top.sv
 RTL_RX := rtl/ucie_crc16_gen.sv rtl/ucie_crc16_check.sv rtl/ucie_rx_flit_checker.sv
 RTL_CONTROL := rtl/ucie_pds_controller.sv rtl/ucie_pds_stream_tx.sv rtl/ucie_rdi_stream_rx.sv rtl/ucie_link_fsm.sv rtl/ucie_fdi_rdi_state_bridge.sv rtl/ucie_sideband_channel.sv rtl/ucie_sideband_opcode_decode.sv rtl/ucie_sideband_packet_codec.sv rtl/ucie_sideband_credit_ctrl.sv rtl/ucie_sideband_packet_tx.sv rtl/ucie_sideband_packet_rx.sv rtl/ucie_behavioral_phy.sv rtl/ucie_lane_remap_16.sv rtl/ucie_seq_counter.sv
-RTL_ADAPTER := $(RTL_TX_TOP) rtl/ucie_pds_stream_tx.sv rtl/ucie_rdi_stream_rx.sv rtl/ucie_fdi_rdi_state_bridge.sv rtl/ucie_crc16_check.sv rtl/ucie_rx_flit_checker.sv rtl/ucie_fdi_rdi_adapter.sv
+RTL_ADAPTER := rtl/ucie_seq_counter.sv $(RTL_TX_TOP) rtl/ucie_pds_stream_tx.sv rtl/ucie_rdi_stream_rx.sv rtl/ucie_fdi_rdi_state_bridge.sv rtl/ucie_crc16_check.sv rtl/ucie_rx_flit_checker.sv rtl/ucie_fdi_rdi_adapter.sv
 RTL_SIDEBAND := rtl/ucie_sideband_opcode_decode.sv rtl/ucie_sideband_packet_codec.sv rtl/ucie_sideband_credit_ctrl.sv rtl/ucie_sideband_packet_tx.sv rtl/ucie_sideband_packet_rx.sv
 VFLAGS := --binary --timing --sv --assert -Wall -Wno-fatal
 

@@ -29,7 +29,6 @@ module ucie_tx_adapter_top #(
     logic [15:0] header;
     logic header_valid;
     logic [527:0] crc_message;
-    logic [511:0] payload_for_flit;
     logic [15:0] crc;
     logic formatter_valid, formatter_input_ready, buffer_enqueue_ready;
     logic [543:0] formatted_flit;
@@ -107,4 +106,5 @@ module ucie_tx_adapter_top #(
     assign stream_ready_o=formatter_input_ready && header_valid && (selected_mode<=2'b01);
     assign tx_flit_accept_o=selected_valid && stream_ready_o;
     assign format_error_o=stream_valid_i && (!header_valid || (header_mode_i>2'b01));
+    assign retry_timeout_o=timeout_nak_valid;
 endmodule

@@ -21,7 +21,8 @@ module ucie_rdi_stream_rx (
     logic [2:0] match_count;
     logic c1,c2,c3,c4,pds_match;
     logic [7:0] expected_pds_seq, pos_after_marker, pad_calc, pos_after_pad;
-    logic [8:0] zero_calc;
+    logic [7:0] implicit_pad_calc, implicit_pos_after_pad;
+    logic [8:0] zero_calc, implicit_zero_calc;
     logic byte_fire;
 
     assign expected_pds_seq=~(next_rx_seq_i-8'd1);
@@ -40,11 +41,17 @@ module ucie_rdi_stream_rx (
         match_count={2'b00,c1}+{2'b00,c2}+{2'b00,c3}+{2'b00,c4};
         pds_match=(state_q==ST_HDR1) &&
                   (retry_enabled_i ? (match_count>=3'd2) : (c1 && c2));
+
         pos_after_marker=stream_pos_q+8'd1;
         pad_calc=(8'd64-(pos_after_marker&8'h3f))&8'h3f;
         pos_after_pad=pos_after_marker+pad_calc;
         zero_calc=9'd128+
                   ((9'd256-(({1'b0,pos_after_pad}+9'd128)&9'h0ff))&9'h0ff);
+
+        implicit_pad_calc=(8'd64-(stream_pos_q&8'h3f))&8'h3f;
+        implicit_pos_after_pad=stream_pos_q+implicit_pad_calc;
+        implicit_zero_calc=9'd128+
+                  ((9'd256-(({1'b0,implicit_pos_after_pad}+9'd128)&9'h0ff))&9'h0ff);
     end
 
     always_ff @(posedge clk_i or negedge rst_ni) begin
@@ -60,16 +67,11 @@ module ucie_rdi_stream_rx (
                 flit_valid_q<=1'b0;
 
             if(implicit_pds_i) begin
-                // Implicit PDS after retry or RDI retrain: no token, only
-                // byte alignment zeros, at least 128 more zeros, and fill
-                // to the next 256-byte transfer boundary.
-                pad_remaining_q<=(8'd64-(stream_pos_q&8'h3f))&7'h3f;
-                zero_remaining_q<=9'd128+
-                    ((9'd256-(({1'b0,(stream_pos_q+
-                      ((8'd64-(stream_pos_q&8'h3f))&8'h3f))}+9'd128)&9'h0ff))&9'h0ff);
+                // Implicit PDS after retry/retrain: no token, only zero fill.
+                pad_remaining_q<=implicit_pad_calc[6:0];
+                zero_remaining_q<=implicit_zero_calc;
                 byte_index_q<='0;
-                state_q<=(((8'd64-(stream_pos_q&8'h3f))&8'h3f)!=0) ?
-                          ST_PDS_PAD : ST_PDS_ZERO;
+                state_q<=(implicit_pad_calc!=0) ? ST_PDS_PAD : ST_PDS_ZERO;
             end else if(byte_fire) begin
                 stream_pos_q<=stream_pos_q+8'd1;
                 case(state_q)
@@ -98,8 +100,7 @@ module ucie_rdi_stream_rx (
                                 flit_out_q[543:536]<=rdi_data_i;
                                 flit_valid_q<=1'b1;
                             end else if(flit_q[7:6]==2'b00) begin
-                                // Adapter-managed NOP/idle flits are consumed
-                                // internally, never sent to the Protocol Layer.
+                                // Adapter-managed NOP/idle flits are consumed internally.
                             end else begin
                                 framing_error_o<=1'b1;
                             end

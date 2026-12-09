@@ -145,7 +145,7 @@ module ucie_tx_replay_buffer #(
 
 `ifndef SYNTHESIS
     property p_count_bounded;
-        @(posedge clk_i) disable iff(!rst_ni) count_q<=DEPTH;
+        @(posedge clk_i) disable iff(!rst_ni) count_q<=COUNT_W'(DEPTH);
     endproperty
     assert property(p_count_bounded);
     property p_tx_stable_when_stalled;
