@@ -53,7 +53,9 @@ module ucie_fdi_rdi_adapter #(
 
     ucie_fdi_rdi_state_bridge u_state (
         .clk_i,.rst_ni,.fdi_lp_state_req_i,.fdi_lp_linkerror_i,
-        .rdi_pl_state_sts_i,.rdi_pl_inband_pres_i,.adapter_linkerror_i,
+        .rdi_pl_state_sts_i,.rdi_pl_inband_pres_i,
+        .adapter_linkerror_i(adapter_linkerror_i || format_error_o ||
+                             framing_error_o || tx_replay_overflow_o),
         .adapter_params_done_i,.adapter_retrain_req_i(retry_retrain_req),
         .rdi_lp_state_req_o,.rdi_lp_linkerror_o,.fdi_pl_state_sts_o,
         .fdi_pl_inband_pres_o,.tx_enable_o(tx_enable),.rx_enable_o(rx_enable),
@@ -126,7 +128,10 @@ module ucie_fdi_rdi_adapter #(
         .payload_ready_i(rx_payload_ready),.header_o(rx_header),
         .payload_o(rx_payload),.crc_error_o(rx_crc_error_o)
     );
-    assign rx_payload_ready=(rx_header[7:6]!=2'b01) || fdi_rx_ready_i;
+    // Preserve a completed payload/control flit while the RDI/FDI bridge is
+    // not in Active; do not silently drain it while the FDI valid is gated.
+    assign rx_payload_ready=rx_enable &&
+                            ((rx_header[7:6]!=2'b01) || fdi_rx_ready_i);
     assign fdi_rx_valid_o=rx_payload_valid && (rx_header[7:6]==2'b01) && rx_enable;
     assign fdi_rx_payload_o=rx_payload;
     assign retrain_req_o=retry_retrain_req || state_error;
