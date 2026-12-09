@@ -1,0 +1,8 @@
+{
+  "DESIGN_NAME": "ucie_flit_formatter",
+  "VERILOG_FILES": ["dir::../rtl/ucie_flit_formatter.sv"],
+  "CLOCK_PORT": "clk_i",
+  "CLOCK_PERIOD": 20.0,
+  "PDK": "sky130A",
+  "pdk::sky130A": {"FP_CORE_UTIL": 35, "PL_TARGET_DENSITY_PCT": 45}
+}
