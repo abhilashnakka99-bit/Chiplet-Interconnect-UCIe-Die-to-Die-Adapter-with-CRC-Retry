@@ -283,6 +283,8 @@ package ucie_uvm_pkg;
       super.report_phase(phase);
       if(mb_expected_q.size()!=0) `uvm_error("MB_SB",$sformatf("%0d mainband transactions remain",mb_expected_q.size()))
       if(sb_expected_q.size()!=0) `uvm_error("SB_SB",$sformatf("%0d sideband transactions remain",sb_expected_q.size()))
+      if(mb_compared!=260) `uvm_error("MB_COUNT",$sformatf("Expected 260 mainband payloads, compared %0d",mb_compared))
+      if(sb_compared!=64) `uvm_error("SB_COUNT",$sformatf("Expected 64 sideband packets, compared %0d",sb_compared))
       `uvm_info("SCOREBOARD",$sformatf("Mainband payloads=%0d; sideband packets=%0d",mb_compared,sb_compared),UVM_LOW)
     endfunction
   endclass
@@ -292,6 +294,7 @@ package ucie_uvm_pkg;
     virtual ucie_flit_if vif;
     bit [7:0] seq_sample;
     bit stack_sample, pds_sample, sb_has_data_sample, sb_data32_sample;
+    bit [4:0] sb_opcode_sample;
     bit [5:0] offset_sample, credit_sample;
     bit [3:0] state_sample;
     covergroup mainband_cg;
@@ -299,6 +302,7 @@ package ucie_uvm_pkg;
         bins low={[1:63]}; bins middle={[64:191]}; bins high={[192:255]};
       }
       cp_stack: coverpoint stack_sample { bins stack0={0}; bins stack1={1}; }
+      cp_pds: coverpoint pds_sample { bins regular={0}; bins pds_marker={1}; }
       cp_offset: coverpoint offset_sample {
         bins aligned={0}; bins four_byte_phase={4}; bins eight_byte_phase={8}; bins other=default;
       }
@@ -307,8 +311,20 @@ package ucie_uvm_pkg;
         bins retrain={4'hB}; bins reset={4'h0}; bins link_error={4'hA};
       }
       seq_stack_cross: cross cp_seq,cp_stack;
+      seq_pds_cross: cross cp_seq,cp_pds;
     endgroup
     covergroup sideband_cg;
+      cp_opcode: coverpoint sb_opcode_sample {
+        bins mem_read32={5'b00000}; bins mem_write32={5'b00001};
+        bins cfg_read32={5'b00100}; bins cfg_write32={5'b00101};
+        bins mem_read64={5'b01000}; bins mem_write64={5'b01001};
+        bins cfg_read64={5'b01100}; bins cfg_write64={5'b01101};
+        bins completion_no_data={5'b10000};
+        bins completion_data32={5'b10001};
+        bins message_no_data={5'b10010};
+        bins completion_data64={5'b11001};
+        bins message_data64={5'b11011};
+      }
       cp_has_data: coverpoint sb_has_data_sample { bins no_data={0}; bins with_data={1}; }
       cp_width: coverpoint sb_data32_sample { bins data32={1}; bins data64_or_none={0}; }
       cp_credit: coverpoint credit_sample {
@@ -332,14 +348,17 @@ package ucie_uvm_pkg;
           stack_sample=vif.fdi_tx_stack;
           offset_sample=vif.rdi_tx_stream_pos[5:0];
           state_sample=vif.fdi_pl_state_sts;
+          pds_sample=1'b0;
           mainband_cg.sample();
         end
         if(vif.pds_seen) begin
           offset_sample=vif.rdi_tx_stream_pos[5:0];
           state_sample=vif.fdi_pl_state_sts;
+          pds_sample=1'b1;
           mainband_cg.sample();
         end
         if(vif.sb_rx_packet_valid && vif.sb_rx_packet_ready) begin
+          sb_opcode_sample=vif.sb_rx_header[4:0];
           sb_has_data_sample=vif.sb_rx_has_data;
           sb_data32_sample=vif.sb_rx_data32;
           credit_sample=vif.sb_credits;
