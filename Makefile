@@ -68,19 +68,30 @@ sim-fdi-rdi:
 	$(VERILATOR) $(VFLAGS) --Mdir $(OBJ_DIR)/fdi_rdi --top-module tb_fdi_rdi_adapter $(RTL_ADAPTER) tb/unit/tb_fdi_rdi_adapter.sv
 	$(OBJ_DIR)/fdi_rdi/Vtb_fdi_rdi_adapter
 
-# Requires an IEEE 1800.2 UVM library and a simulator with UVM class support.
-# Verilator versions without complete UVM support may use this as a source target
-# only; use Questa/Xcelium/VCS for the full class-based adapter environment.
+# The class-based UVM testbench requires a simulator with IEEE 1800.2
+# UVM support. Verilator's lightweight class support is not used as a substitute.
+UVM_SIM ?= questa
+UVM_HOME ?=
+
 uvm:
-	@test -n "$(UVM_HOME)" || (echo 'Set UVM_HOME to the IEEE UVM source directory' && exit 1)
-	$(VERILATOR) $(VFLAGS) --binary --coverage --Mdir $(OBJ_DIR)/uvm --top-module ucie_uvm_tb \
-		+incdir+$(UVM_HOME)/src +incdir+tb/uvm \
+	@test -n "$(UVM_HOME)" || (echo 'Set UVM_HOME to the IEEE 1800.2 UVM source directory' && exit 1)
+ifeq ($(UVM_SIM),questa)
+	vlib work
+	vlog -sv -timescale 1ns/1ps +incdir+$(UVM_HOME)/src +incdir+tb/uvm \
 		$(UVM_HOME)/src/uvm_pkg.sv tb/uvm/ucie_flit_if.sv tb/uvm/ucie_uvm_pkg.sv \
 		$(RTL_ADAPTER) $(RTL_SIDEBAND) tb/uvm/ucie_uvm_tb.sv
-	$(OBJ_DIR)/uvm/Vucie_uvm_tb
+	vsim -c ucie_uvm_tb -do "run -all; quit -f"
+else ifeq ($(UVM_SIM),xcelium)
+	xrun -64bit -sv -uvm -uvmhome $(UVM_HOME) -timescale 1ns/1ps \
+		-incdir $(UVM_HOME)/src -incdir tb/uvm \
+		tb/uvm/ucie_flit_if.sv $(UVM_HOME)/src/uvm_pkg.sv tb/uvm/ucie_uvm_pkg.sv \
+		$(RTL_ADAPTER) $(RTL_SIDEBAND) tb/uvm/ucie_uvm_tb.sv -top ucie_uvm_tb -R
+else
+	@echo "Unsupported UVM_SIM=$(UVM_SIM); use questa or xcelium" && exit 1
+endif
 
 openlane:
 	openlane openlane/config.json
 
 clean:
-	rm -rf $(OBJ_DIR) openlane/runs
+	rm -rf $(OBJ_DIR) openlane/runs work transcript vsim.wlf
