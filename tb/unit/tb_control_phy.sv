@@ -52,7 +52,7 @@ module tb_control_phy;
     phy_tx_valid=1; phy_drop=1; tick(); phy_tx_valid=0; phy_drop=0;
     if(!phy_drop_event || phy_dropped_count!=1) $fatal(1,"PHY drop injection");
     for(int lane=0;lane<16;lane++) begin lane_data_i[lane*8+:8]=8'hA0+lane; lane_map_i[lane*4+:4]=lane[3:0]; end
-    #1; $display("LANE DEBUG map=%h valid=%b in=%h child_in=%h child_map=%h out=%h",lane_map_i,lane_map_valid,lane_data_i,u_lane.data_i,u_lane.lane_map_i,lane_data_o); if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
+    #1; $display("LANE DEBUG map=%h valid=%b in=%h child_in=%h child_map=%h out=%h mask=%h oh0=%h oh1=%h oh2=%h oh3=%h oh4=%h oh5=%h oh6=%h oh7=%h oh8=%h oh9=%h oh10=%h oh11=%h oh12=%h oh13=%h oh14=%h oh15=%h",lane_map_i,lane_map_valid,lane_data_i,u_lane.data_i,u_lane.lane_map_i,lane_data_o,u_lane.coverage_mask,u_lane.lane_sel_oh[0],u_lane.lane_sel_oh[1],u_lane.lane_sel_oh[2],u_lane.lane_sel_oh[3],u_lane.lane_sel_oh[4],u_lane.lane_sel_oh[5],u_lane.lane_sel_oh[6],u_lane.lane_sel_oh[7],u_lane.lane_sel_oh[8],u_lane.lane_sel_oh[9],u_lane.lane_sel_oh[10],u_lane.lane_sel_oh[11],u_lane.lane_sel_oh[12],u_lane.lane_sel_oh[13],u_lane.lane_sel_oh[14],u_lane.lane_sel_oh[15]); if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
     lane_map_i[7:4]=0; #1; if(lane_map_valid) $fatal(1,"duplicate lane map was accepted");
     seq_alloc=1; tick(); seq_alloc=0; if(sequence_o!=2) $fatal(1,"sequence allocator");
     $display("PASS: link states, PDS padding helper, sideband, behavioral PHY, lane map and sequence counter"); $finish;
