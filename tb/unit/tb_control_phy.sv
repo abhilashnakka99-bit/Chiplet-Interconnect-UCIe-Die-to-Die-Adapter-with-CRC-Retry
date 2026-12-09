@@ -10,7 +10,7 @@ module tb_control_phy;
   logic b_tx_valid=0,b_tx_ready,b_rx_valid,b_rx_ready=1; logic [63:0] b_tx_data=0,b_rx_data;
   logic phy_tx_valid=0,phy_tx_ready,phy_rx_valid,phy_rx_ready=1; logic [543:0] phy_tx_data=0,phy_rx_data,phy_error_mask=0;
   logic phy_drop=0,phy_error_event,phy_drop_event; logic [31:0] phy_injected_count,phy_dropped_count;
-  logic [127:0] lane_data_i=0,lane_data_o; logic [63:0] lane_map_i=0; logic lane_map_valid;
+  logic [127:0] lane_data_i=0; wire [127:0] lane_data_o; logic [63:0] lane_map_i=0; logic lane_map_valid;
   logic seq_alloc=0; logic [7:0] sequence_o;
 
   always #5 clk_i=~clk_i;
