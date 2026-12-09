@@ -29,7 +29,10 @@ module ucie_rdi_stream_rx (
     assign flit_valid_o=flit_valid_q;
     assign flit_o=flit_out_q;
     assign stream_pos_mod256_o=stream_pos_q;
-    assign rdi_ready_o=!flit_valid_q || flit_ready_i;
+    // When an implicit PDS event starts a new stream epoch, do not
+    // acknowledge an incoming byte on that same edge; the byte belongs to
+    // the new fill region and must be presented again after the state reset.
+    assign rdi_ready_o=!implicit_pds_i && (!flit_valid_q || flit_ready_i);
     assign byte_fire=rdi_valid_i && rdi_ready_o;
 
     always_comb begin
