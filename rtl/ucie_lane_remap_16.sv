@@ -1,68 +1,55 @@
 // 16-lane byte remapper.
 // lane_map_i[dst*4 +: 4] selects the source byte lane for destination lane dst.
-// A legal map is a permutation of all 16 source lanes.
+// Valid is asserted only if all 16 source lanes are selected exactly once.
 module ucie_lane_remap_16 (
     input  logic [127:0] data_i,
     input  logic [63:0]  lane_map_i,
     output wire  [127:0] data_o,
     output wire          map_valid_o
 );
-    wire [15:0] lane_sel_oh [0:15];
-    wire [15:0] coverage_mask;
+    // Explicit fixed slices avoid simulator/elaboration ambiguity with
+    // genvar-based variable part-selects on packed lane_map_i.
+    wire [15:0] m0  = 16'h0001 << lane_map_i[3:0];
+    wire [15:0] m1  = 16'h0001 << lane_map_i[7:4];
+    wire [15:0] m2  = 16'h0001 << lane_map_i[11:8];
+    wire [15:0] m3  = 16'h0001 << lane_map_i[15:12];
+    wire [15:0] m4  = 16'h0001 << lane_map_i[19:16];
+    wire [15:0] m5  = 16'h0001 << lane_map_i[23:20];
+    wire [15:0] m6  = 16'h0001 << lane_map_i[27:24];
+    wire [15:0] m7  = 16'h0001 << lane_map_i[31:28];
+    wire [15:0] m8  = 16'h0001 << lane_map_i[35:32];
+    wire [15:0] m9  = 16'h0001 << lane_map_i[39:36];
+    wire [15:0] m10 = 16'h0001 << lane_map_i[43:40];
+    wire [15:0] m11 = 16'h0001 << lane_map_i[47:44];
+    wire [15:0] m12 = 16'h0001 << lane_map_i[51:48];
+    wire [15:0] m13 = 16'h0001 << lane_map_i[55:52];
+    wire [15:0] m14 = 16'h0001 << lane_map_i[59:56];
+    wire [15:0] m15 = 16'h0001 << lane_map_i[63:60];
 
-    // Decode each four-bit selector to a one-hot source mask.
-    // The shift expression is sized to 16 bits and avoids simulator-specific
-    // function argument behaviour on variable part-select expressions.
-    generate
-        for (genvar lane = 0; lane < 16; lane++) begin : g_decode
-            assign lane_sel_oh[lane] =
-                (16'h0001 << lane_map_i[lane*4 +: 4]);
-        end
-    endgenerate
+    wire [15:0] coverage_mask =
+        m0 | m1 | m2 | m3 | m4 | m5 | m6 | m7 |
+        m8 | m9 | m10 | m11 | m12 | m13 | m14 | m15;
 
-    // With 16 selectors and 16 possible source lanes, complete coverage
-    // proves that every source is selected exactly once.
-    assign coverage_mask = lane_sel_oh[0]  | lane_sel_oh[1]  |
-                           lane_sel_oh[2]  | lane_sel_oh[3]  |
-                           lane_sel_oh[4]  | lane_sel_oh[5]  |
-                           lane_sel_oh[6]  | lane_sel_oh[7]  |
-                           lane_sel_oh[8]  | lane_sel_oh[9]  |
-                           lane_sel_oh[10] | lane_sel_oh[11] |
-                           lane_sel_oh[12] | lane_sel_oh[13] |
-                           lane_sel_oh[14] | lane_sel_oh[15];
+    // With 16 selectors for 16 possible source indices, full coverage
+    // guarantees a one-to-one permutation (a duplicate would leave a hole).
     assign map_valid_o = (coverage_mask == 16'hffff);
 
-    // Statically decoded 16:1 byte mux for each destination lane.
-    generate
-        for (genvar dst = 0; dst < 16; dst++) begin : g_lane_mux
-            wire [3:0] src;
-            logic [7:0] selected_data;
-            assign src = lane_map_i[dst*4 +: 4];
-
-            always_comb begin
-                selected_data = 8'h00;
-                case (src)
-                    4'd0:  selected_data = data_i[0*8 +: 8];
-                    4'd1:  selected_data = data_i[1*8 +: 8];
-                    4'd2:  selected_data = data_i[2*8 +: 8];
-                    4'd3:  selected_data = data_i[3*8 +: 8];
-                    4'd4:  selected_data = data_i[4*8 +: 8];
-                    4'd5:  selected_data = data_i[5*8 +: 8];
-                    4'd6:  selected_data = data_i[6*8 +: 8];
-                    4'd7:  selected_data = data_i[7*8 +: 8];
-                    4'd8:  selected_data = data_i[8*8 +: 8];
-                    4'd9:  selected_data = data_i[9*8 +: 8];
-                    4'd10: selected_data = data_i[10*8 +: 8];
-                    4'd11: selected_data = data_i[11*8 +: 8];
-                    4'd12: selected_data = data_i[12*8 +: 8];
-                    4'd13: selected_data = data_i[13*8 +: 8];
-                    4'd14: selected_data = data_i[14*8 +: 8];
-                    4'd15: selected_data = data_i[15*8 +: 8];
-                    default: selected_data = 8'h00;
-                endcase
-            end
-
-            assign data_o[dst*8 +: 8] = map_valid_o ? selected_data : 8'h00;
-        end
-    endgenerate
+    // Explicit source-byte selects. The shift amount is selector * 8;
+    // assignment to each 8-bit destination lane keeps the selected byte.
+    assign data_o[7:0]     = map_valid_o ? (data_i >> {lane_map_i[3:0],3'b000})   : 8'h00;
+    assign data_o[15:8]    = map_valid_o ? (data_i >> {lane_map_i[7:4],3'b000})   : 8'h00;
+    assign data_o[23:16]   = map_valid_o ? (data_i >> {lane_map_i[11:8],3'b000})  : 8'h00;
+    assign data_o[31:24]   = map_valid_o ? (data_i >> {lane_map_i[15:12],3'b000}) : 8'h00;
+    assign data_o[39:32]   = map_valid_o ? (data_i >> {lane_map_i[19:16],3'b000}) : 8'h00;
+    assign data_o[47:40]   = map_valid_o ? (data_i >> {lane_map_i[23:20],3'b000}) : 8'h00;
+    assign data_o[55:48]   = map_valid_o ? (data_i >> {lane_map_i[27:24],3'b000}) : 8'h00;
+    assign data_o[63:56]   = map_valid_o ? (data_i >> {lane_map_i[31:28],3'b000}) : 8'h00;
+    assign data_o[71:64]   = map_valid_o ? (data_i >> {lane_map_i[35:32],3'b000}) : 8'h00;
+    assign data_o[79:72]   = map_valid_o ? (data_i >> {lane_map_i[39:36],3'b000}) : 8'h00;
+    assign data_o[87:80]   = map_valid_o ? (data_i >> {lane_map_i[43:40],3'b000}) : 8'h00;
+    assign data_o[95:88]   = map_valid_o ? (data_i >> {lane_map_i[47:44],3'b000}) : 8'h00;
+    assign data_o[103:96]  = map_valid_o ? (data_i >> {lane_map_i[51:48],3'b000}) : 8'h00;
+    assign data_o[111:104] = map_valid_o ? (data_i >> {lane_map_i[55:52],3'b000}) : 8'h00;
+    assign data_o[119:112] = map_valid_o ? (data_i >> {lane_map_i[59:56],3'b000}) : 8'h00;
+    assign data_o[127:120] = map_valid_o ? (data_i >> {lane_map_i[63:60],3'b000}) : 8'h00;
 endmodule
