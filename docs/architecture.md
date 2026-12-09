@@ -1,65 +1,33 @@
-# Architecture and data mapping
+# Architecture
 
-## 1. Regular Format 2 flit path
+## Mainband transmit path
 
-The selected regular Streaming Protocol Format 2 representation is 68 bytes:
+FDI 64B payload -> internal sequence allocator -> Format 2 header encoder -> CRC-16 -> elastic flit formatter -> cumulative-ACK replay FIFO -> byte-stream PDS serializer -> RDI byte interface.
 
-1. Header Byte 0
-2. Header Byte 1
-3. 64 bytes of Protocol Layer data
-4. CRC Byte 0
-5. CRC Byte 1
+The serializer has an active flit register plus a prefetch register. It transfers all 68 bytes of a flit contiguously and may prefetch the next flit while the active one is streaming. The modulo-256 stream position is tracked in bytes. An explicit PDS request drains buffered flits, writes the two-byte PDS marker, pads to the next 64-byte boundary, transfers at least 128 zero bytes, and extends zero fill to the next 256-byte boundary. The implicit PDS path omits the marker and performs the same alignment/fill after retry or retrain.
 
-The RTL presents these bytes as a 544-bit logical vector. It does not model RDI transfer beats, PHY lane striping, electrical encoding, or lane deskew.
+## Mainband receive path
 
-## 2. Retry-enabled header fields
+RDI bytes -> PDS signature detector / byte-stream reassembler -> regular 68B flit -> mainband CRC checker -> FDI 64B payload.
 
-`ucie_flit_header_encoder` creates a 16-bit header with Byte 0 in bits `[7:0]` and Byte 1 in bits `[15:8]`.
+Retry-enabled PDS detection uses the two-of-four signature. The receiver consumes explicit marker, padding and zero-fill bytes internally. Adapter NOP/idle flits are suppressed; only Protocol Layer DATA flits reach the FDI payload output.
 
-### Header Byte 0
+## Retry controller
 
-| Bits | Streaming Protocol meaning |
-|---|---|
-| `[7:6]` | `00`: D2D Adapter NOP; `01`: Protocol Layer Flit; other encodings reserved |
-| `[5]` | Stack ID |
-| `[4]` | PDS indicator for the special PDS header; zero for regular flits |
-| `[3:0]` | Upper nibble of sequence field `S[7:4]` |
+The replay queue stores complete 68B flits and their sequence numbers. Cumulative ACK removes all sent entries through the ACKed sequence. NAK is normalized to the requested first sequence and starts go-back-N replay from that entry. Sequence search is queue-order based, so the allocator can wrap 255 -> 1 without using sequence zero.
 
-### Header Byte 1
+The timeout controller accepts one external Flit Time tick. It saturates its counter at 9'h1FF, requests replay of the oldest outstanding sequence after the configured threshold (default 375), and holds the request until replay storage accepts it. During sequence-number handshake it counts actual serialized flits, creates NOPs when no payload is presented, and requests retrain at the configured 128-flit threshold.
 
-| Bits | Meaning |
-|---|---|
-| `[7:6]` | `00`: regular header; `11`: PDS header; other encodings reserved |
-| `[5:4]` | `00`: explicit sequence; `01`: ACK; `10`: NAK; `11`: reserved |
-| `[3:0]` | Lower nibble of sequence field `S[3:0]` |
+## Sideband path
 
-Sequence value zero is reserved. For ACK, `S` is the acknowledged sequence. For NAK, the wire field carries 255 when the requested sequence `N` is 1; otherwise it carries `N-1`. The encoder accepts the requested sequence `N`; the decoder normalizes the wire value back to `N` for the replay controller.
+The opcode decoder determines whether each packet has no data, 32-bit data or 64-bit data. The TX path serializes the 64-bit header in two 32-bit phases and optional data in two further phases. The CP/DP codec computes/checks sideband parity; 32-bit data is zero extended. A separate local credit controller charges register accesses and messages, but not completions. RX returns a local credit when a credited packet is accepted by the consuming endpoint.
 
-## 3. CRC mapping
+Sideband has CP/DP parity in this specification; no sideband CRC is defined here. The header Cr bit remains distinct from local FDI/RDI credit return.
 
-`ucie_crc16_gen` consumes 528 input bits representing 66 bytes (header plus payload). The implementation applies the UCIe 1.1 polynomial `x^16 + x^15 + x^2 + 1`, initial value `16'h0000`, and LSB-first bit processing within each byte. The 66 transmitted message bytes are followed by 62 zero bytes in the 128-byte CRC calculation. CRC output `[7:0]` maps to CRC Byte 0; `[15:8]` maps to CRC Byte 1.
+## FDI/RDI bridge
 
-The generator uses a generated parallel XOR matrix. `tests/ucie_crc_reference.py` is a separate bit-serial model used to cross-check the generated equations. The official specification says its attached `crc_gen.vs` must be used as the golden reference; that attachment still needs a direct comparison before calling this implementation golden-verified.
+A single-stack bridge propagates RDI PHY status to FDI status, gates mainband TX/RX until Active and adapter parameter readiness, forwards PM/reset/retrain requests, and propagates LinkError on the dedicated linkerror signal. The wrapper owns the TX sequence allocator and integrates mainband TX, RDI byte serialization, RX PDS stripping and CRC checking.
 
-## 4. Formatter and RX path
+## Verification
 
-`ucie_flit_formatter` is a one-entry elastic buffer. It captures header, payload, and computed CRC atomically when `valid_i && ready_o`. It supports backpressure and simultaneous consumption/refill. The RX checker recomputes CRC, forwards only good payloads, and pulses a CRC error for a consumed bad flit.
-
-## 5. Retry buffer
-
-`ucie_tx_replay_buffer` is a bounded circular store for complete logical flits. It tracks allocated, sent, and outstanding entries; performs cumulative ACK removal; and implements a go-back-N replay from the NAK-requested sequence through the currently sent tail. It is a teaching subset, not a complete implementation of all UCIe retry scheduling, timer, sequencing, and flow-control requirements. Sequence wrap and boundary conditions require further randomized/scoreboard testing before treating the buffer as production-ready.
-
-## 6. PDS path
-
-PDS is not represented as a normal 68-byte payload flit. `ucie_pds_controller` emits the special two-byte PDS header and calculates pad-to-64-byte and subsequent zero-64-byte-chunk counts. It does not serialize the variable-length PDS marker/padding into a continuous byte stream. A future integration block must consume these controls and insert the marker at the proper flit-stream boundary.
-
-## 7. Abstract control and modeling blocks
-
-- `ucie_link_fsm`: models top-level progression through RESET, SBINIT, MBINIT, MBTRAIN, LINKINIT, ACTIVE, L1, L2, PHYRETRAIN, and TRAINERROR. It abstracts detailed training substates and negotiated parameters.
-- `ucie_sideband_channel`: one-entry bidirectional ready/valid packet transport; no sideband flit framing, CRC, arbitration, credit, or electrical signaling.
-- `ucie_behavioral_phy`: digital elastic channel with deterministic bit-mask corruption and packet drop injection; no analog/electrical/BER/timing model.
-- `ucie_lane_remap_16`: generic 16-lane byte permutation with duplicate-map detection; not the UCIe repair negotiation/protocol.
-
-## 8. Physical design boundary
-
-OpenLane receives only the synthesizable TX adapter slice and its dependencies. Verification classes, testbench modules, Python scripts, and behavioral-only PHY are excluded. Sky130A implementation results describe this low-speed educational digital logic only, not a UCIe PHY.
+Directed tests cover flit CRC, replay and sequence wrap, stream continuity and PDS, retry timeout/handshake threshold, lane remapping, sideband opcode phases/parity/local credits, and integrated FDI/RDI loopback. The UVM source uses separate mainband and sideband agents, random sequences, monitors, scoreboards and coverage groups.

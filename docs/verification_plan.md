@@ -1,45 +1,32 @@
 # Verification plan
 
-## Automated local regression
+## Automated CI regression
 
-`make all` runs:
+The GitHub Actions workflow runs Python reference tests, Verilator lint and all directed SystemVerilog tests.
 
-1. Python CRC reference tests.
-2. Verilator lint for the TX integration, RX checker, link FSM, and ACK/NAK decoder.
-3. Directed SystemVerilog simulations for CRC/formatter/RX gating, retry buffer, control models, and integrated TX top.
+| Test | Primary checks |
+|---|---|
+| tb_flit_crc | Format-2 header, flit assembly, CRC generation/checking, RX CRC gate |
+| tb_retry_buffer | FIFO ordering, NAK go-back-N, TX stall stability, cumulative ACK, oldest sequence and 255->1 wrap |
+| tb_control_phy | Link-state transitions, PDS helper, abstract sideband channel, behavioral PHY injection, lane permutation/duplicate map, sequence allocator |
+| tb_tx_adapter_top | DATA header, CRC, formatter, replay enqueue, ACK retirement |
+| tb_pds_stream_tx | Two consecutive 68B flits without inter-flit gap, explicit PDS marker/padding/256B alignment, implicit PDS fill |
+| tb_retry_timeout_ctrl | Sticky timeout replay request, oldest sequence, 128-flit handshake retrain threshold, sequence zero skip/wrap |
+| tb_sideband_packet | Opcode classification, header/data phase order, CP/DP parity, 32-bit zero padding, completion credit bypass, local credit return |
+| tb_fdi_rdi_adapter | FDI Active gating, internal sequence allocation, TX/RX stream loopback, mainband CRC, PDS not forwarded to FDI |
 
-## Directed scenarios currently represented
+## UVM environment
 
-- Format 2 DATA header and payload packing.
-- CRC reference vector for the selected header/payload and a bit-corrupted flit.
-- CRC error gating at the RX payload boundary.
-- Output backpressure stability and formatter consume behavior.
-- ACK/NAK header encode/decode, including N=1 NAK wrap encoding.
-- Replay queue enqueue, full/overflow backpressure, same-cycle cumulative ACK plus enqueue, go-back-N replay, and final cumulative ACK.
-- Abstract link progression, sleep/wake/retrain/error recovery.
-- PDS marker/header and padding/chunk count at two alignment offsets.
-- Abstract sideband transport in both directions.
-- PHY bit-mask corruption and packet drop injection.
-- Lane permutation identity and duplicate mapping detection.
-- Sequence allocator increment.
-- Integrated DATA flit/CRC/replay path.
+The optional UVM source contains:
+- Mainband agent: randomized 64B payloads, per-transaction sequence observation, ACK generation, periodic PDS insertion, and monitors.
+- Sideband agent: randomized supported opcodes, 32/64-bit data phases, completion and credited packet traffic.
+- Scoreboard: expected-vs-observed mainband payload and sideband header/data comparisons.
+- Functional coverage: sequence ranges, stack ID, RDI byte phase, FDI/RDI status, sideband data presence/width and local-credit occupancy.
 
-## SVA
+The UVM target requires UVM_HOME and a simulator with IEEE 1800.2 class support. It must be run and its scoreboard/coverage output reviewed before claiming UVM regression pass or coverage closure.
 
-Assertions are embedded in synthesizable RTL under `ifndef SYNTHESIS`. They currently cover formatter output stability under backpressure, RX CRC error gating, replay queue occupancy bounds, and a high-level ACTIVE transition guard. These are local safety properties, not a complete formal proof of UCIe behavior.
+## Manual closure items
 
-## Optional UVM
-
-`tb/uvm` contains a formatter-level UVM smoke environment with sequence item, sequence, driver, monitor, scoreboard, functional coverage subscriber, agent, and environment. It has not been compiled in this environment and is not the complete adapter UVM environment. It requires a compatible Verilator/UVM combination and should be treated as experimental until its `make uvm` run passes.
-
-## Remaining verification work
-
-- Direct comparison to the official `crc_gen.vs` source.
-- Randomized CRC and full-flit tests under multiple legal header combinations.
-- Replay pointer/sequence wrap and queue occupancy corner cases.
-- NAK during replay and output backpressure; ACK/NAK ordering and malformed header handling.
-- PDS insertion into a continuous stream and interaction with alignment.
-- Sideband protocol packet fields and retry/error behavior.
-- Training FSM transition coverage and illegal transition assertions.
-- UVM coverage expansion across the complete adapter; functional coverage closure.
-- OpenLane PPA/DRC/LVS reports for the selected physical-design target.
+- Compare CRC RTL against the official crc_gen.vs attachment.
+- Run the UVM regression on Questa/Xcelium/VCS or a compatible simulator.
+- OpenLane PPA/DRC/LVS are excluded from this work as requested.
