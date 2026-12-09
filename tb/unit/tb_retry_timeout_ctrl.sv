@@ -22,6 +22,7 @@ module tb_retry_timeout_ctrl;
     if(!timeout_replay_valid_o || timeout_replay_seq_o!=8'hFF) $fatal(1,"timeout request was not held under backpressure");
     timeout_replay_accept_i=1; tick(); timeout_replay_accept_i=0;
     if(timeout_replay_valid_o) $fatal(1,"timeout request did not clear on acceptance");
+    if(replay_timeout_count_o!=0) $fatal(1,"timeout counter did not restart after replay acceptance");
     seq_handshake_active_i=1;
     repeat(4) begin flit_tx_fire_i=1; tick(); end
     flit_tx_fire_i=0; seq_handshake_active_i=0;
