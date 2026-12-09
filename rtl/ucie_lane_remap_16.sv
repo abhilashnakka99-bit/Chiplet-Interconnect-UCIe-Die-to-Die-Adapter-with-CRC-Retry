@@ -1,5 +1,6 @@
 // Generic 16-lane byte permutation primitive.
-// lane_map_i packs one 4-bit source index per destination lane.
+// lane_map_i packs one 4-bit source selector per destination lane.
+// The complete output vector is driven by one expression for simulator portability.
 module ucie_lane_remap_16 (
     input  logic [127:0] data_i,
     input  logic [63:0]  lane_map_i,
@@ -33,27 +34,40 @@ module ucie_lane_remap_16 (
         end
     endfunction
 
-    genvar g;
-    generate
-        for (g=0; g<16; g=g+1) begin : gen_lane_select
-            assign data_o[g*8 +: 8] =
-                select_lane_byte(data_i, lane_map_i[g*4 +: 4]);
-        end
-    endgenerate
+    assign data_o = {
+        select_lane_byte(data_i,lane_map_i[63:60]),
+        select_lane_byte(data_i,lane_map_i[59:56]),
+        select_lane_byte(data_i,lane_map_i[55:52]),
+        select_lane_byte(data_i,lane_map_i[51:48]),
+        select_lane_byte(data_i,lane_map_i[47:44]),
+        select_lane_byte(data_i,lane_map_i[43:40]),
+        select_lane_byte(data_i,lane_map_i[39:36]),
+        select_lane_byte(data_i,lane_map_i[35:32]),
+        select_lane_byte(data_i,lane_map_i[31:28]),
+        select_lane_byte(data_i,lane_map_i[27:24]),
+        select_lane_byte(data_i,lane_map_i[23:20]),
+        select_lane_byte(data_i,lane_map_i[19:16]),
+        select_lane_byte(data_i,lane_map_i[15:12]),
+        select_lane_byte(data_i,lane_map_i[11:8]),
+        select_lane_byte(data_i,lane_map_i[7:4]),
+        select_lane_byte(data_i,lane_map_i[3:0])
+    };
 
-    wire [255:0] pair_collision;
-    genvar a,b;
-    generate
-        for (a=0; a<16; a=a+1) begin : gen_pair_a
-            for (b=0; b<16; b=b+1) begin : gen_pair_b
-                if (b>a) begin
-                    assign pair_collision[a*16+b] =
-                        (lane_map_i[a*4 +: 4] == lane_map_i[b*4 +: 4]);
-                end else begin
-                    assign pair_collision[a*16+b] = 1'b0;
+    function automatic logic permutation_is_valid(input logic [63:0] map);
+        integer i;
+        integer j;
+        logic duplicate_found;
+        begin
+            duplicate_found = 1'b0;
+            for (i=0; i<16; i=i+1) begin
+                for (j=i+1; j<16; j=j+1) begin
+                    if (map[i*4 +: 4] == map[j*4 +: 4])
+                        duplicate_found = 1'b1;
                 end
             end
+            permutation_is_valid = !duplicate_found;
         end
-    endgenerate
-    assign map_valid_o = ~(|pair_collision);
+    endfunction
+
+    assign map_valid_o = permutation_is_valid(lane_map_i);
 endmodule
