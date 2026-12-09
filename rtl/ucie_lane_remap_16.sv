@@ -9,24 +9,27 @@ module ucie_lane_remap_16 (
 );
     // Explicit fixed slices avoid simulator/elaboration ambiguity with
     // genvar-based variable part-selects on packed lane_map_i.
-    wire [15:0] m0  = 16'h0001 << lane_map_i[3:0];
-    wire [15:0] m1  = 16'h0001 << lane_map_i[7:4];
-    wire [15:0] m2  = 16'h0001 << lane_map_i[11:8];
-    wire [15:0] m3  = 16'h0001 << lane_map_i[15:12];
-    wire [15:0] m4  = 16'h0001 << lane_map_i[19:16];
-    wire [15:0] m5  = 16'h0001 << lane_map_i[23:20];
-    wire [15:0] m6  = 16'h0001 << lane_map_i[27:24];
-    wire [15:0] m7  = 16'h0001 << lane_map_i[31:28];
-    wire [15:0] m8  = 16'h0001 << lane_map_i[35:32];
-    wire [15:0] m9  = 16'h0001 << lane_map_i[39:36];
-    wire [15:0] m10 = 16'h0001 << lane_map_i[43:40];
-    wire [15:0] m11 = 16'h0001 << lane_map_i[47:44];
-    wire [15:0] m12 = 16'h0001 << lane_map_i[51:48];
-    wire [15:0] m13 = 16'h0001 << lane_map_i[55:52];
-    wire [15:0] m14 = 16'h0001 << lane_map_i[59:56];
-    wire [15:0] m15 = 16'h0001 << lane_map_i[63:60];
+    wire [15:0] m0,m1,m2,m3,m4,m5,m6,m7,m8,m9,m10,m11,m12,m13,m14,m15;
+    wire [15:0] coverage_mask;
 
-    wire [15:0] coverage_mask =
+    assign m0  = 16'h0001 << lane_map_i[3:0];
+    assign m1  = 16'h0001 << lane_map_i[7:4];
+    assign m2  = 16'h0001 << lane_map_i[11:8];
+    assign m3  = 16'h0001 << lane_map_i[15:12];
+    assign m4  = 16'h0001 << lane_map_i[19:16];
+    assign m5  = 16'h0001 << lane_map_i[23:20];
+    assign m6  = 16'h0001 << lane_map_i[27:24];
+    assign m7  = 16'h0001 << lane_map_i[31:28];
+    assign m8  = 16'h0001 << lane_map_i[35:32];
+    assign m9  = 16'h0001 << lane_map_i[39:36];
+    assign m10 = 16'h0001 << lane_map_i[43:40];
+    assign m11 = 16'h0001 << lane_map_i[47:44];
+    assign m12 = 16'h0001 << lane_map_i[51:48];
+    assign m13 = 16'h0001 << lane_map_i[55:52];
+    assign m14 = 16'h0001 << lane_map_i[59:56];
+    assign m15 = 16'h0001 << lane_map_i[63:60];
+
+    assign coverage_mask =
         m0 | m1 | m2 | m3 | m4 | m5 | m6 | m7 |
         m8 | m9 | m10 | m11 | m12 | m13 | m14 | m15;
 
