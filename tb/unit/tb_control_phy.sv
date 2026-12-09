@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_control_phy;
   logic clk_i=0,rst_ni=0;
   logic start_i=0,sbinit_done_i=0,mbinit_done_i=0,mbtrain_done_i=0,linkinit_done_i=0;
@@ -37,24 +37,20 @@ module tb_control_phy;
     phyretrain_done_i=1; tick(); phyretrain_done_i=0; if(state_o!=5) $fatal(1,"retrain exit");
     train_error_i=1; tick(); train_error_i=0; if(state_o!=9 || !error_o) $fatal(1,"TRAINERROR transition");
     recover_i=1; tick(); recover_i=0; if(state_o!=0) $fatal(1,"recovery transition");
-
     pds_valid_i=1; #1;
     if(!pds_valid_o || !pds_ready_o || pds_header_o!==16'hCF1F || pad_bytes!=62 || zero_chunks!=3) $fatal(1,"PDS helper mismatch");
     tick(); pds_valid_i=0;
     byte_position_mod256_i=64; #1;
     if(pad_bytes!=62 || zero_chunks!=2) $fatal(1,"PDS 256B padding mismatch");
-
     a_tx_valid=1; a_tx_data=64'h123456789ABCDEF0; tick(); a_tx_valid=0;
     if(!b_rx_valid || b_rx_data!=64'h123456789ABCDEF0) $fatal(1,"sideband A-to-B");
     b_tx_valid=1; b_tx_data=64'h0FEDCBA987654321; tick(); b_tx_valid=0;
     if(!a_rx_valid || a_rx_data!=64'h0FEDCBA987654321) $fatal(1,"sideband B-to-A");
     tick();
-
     phy_tx_valid=1; phy_tx_data=544'h123456789ABCDEF; phy_error_mask='0; phy_error_mask[7]=1; tick(); phy_tx_valid=0;
     if(!phy_rx_valid || !phy_error_event || phy_rx_data!==(544'h123456789ABCDEF ^ (544'b1<<7)) || phy_injected_count!=1) $fatal(1,"PHY error injection");
     phy_tx_valid=1; phy_drop=1; tick(); phy_tx_valid=0; phy_drop=0;
     if(!phy_drop_event || phy_dropped_count!=1) $fatal(1,"PHY drop injection");
-
     for(int lane=0;lane<16;lane++) begin lane_data_i[lane*8+:8]=8'hA0+lane; lane_map_i[lane*4+:4]=lane[3:0]; end
     #1; if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
     lane_map_i[7:4]=0; #1; if(lane_map_valid) $fatal(1,"duplicate lane map was accepted");

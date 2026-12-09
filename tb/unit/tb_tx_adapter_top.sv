@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_tx_adapter_top;
   logic clk_i=0,rst_ni=0;
   logic stream_valid_i=0,stream_ready_o; logic [1:0] header_mode_i=0;

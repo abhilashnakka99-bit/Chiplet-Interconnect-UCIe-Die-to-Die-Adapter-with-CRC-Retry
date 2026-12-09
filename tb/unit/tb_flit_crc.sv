@@ -1,4 +1,4 @@
-timescale 1ns/1ps
+`timescale 1ns/1ps
 module tb_flit_crc;
   logic clk_i=0, rst_ni=0;
   logic [1:0] mode_i=0;
