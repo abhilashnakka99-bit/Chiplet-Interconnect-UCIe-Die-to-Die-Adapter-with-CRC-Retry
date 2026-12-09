@@ -52,7 +52,7 @@ module tb_control_phy;
     phy_tx_valid=1; phy_drop=1; tick(); phy_tx_valid=0; phy_drop=0;
     if(!phy_drop_event || phy_dropped_count!=1) $fatal(1,"PHY drop injection");
     for(int lane=0;lane<16;lane++) begin lane_data_i[lane*8+:8]=8'hA0+lane; lane_map_i[lane*4+:4]=lane[3:0]; end
-    #1; if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
+    #1; $display("LANE DEBUG map=%h valid=%b in=%h out=%h",lane_map_i,lane_map_valid,lane_data_i,lane_data_o); if(!lane_map_valid || lane_data_o!==lane_data_i) $fatal(1,"lane identity mapping");
     lane_map_i[7:4]=0; #1; if(lane_map_valid) $fatal(1,"duplicate lane map was accepted");
     seq_alloc=1; tick(); seq_alloc=0; if(sequence_o!=2) $fatal(1,"sequence allocator");
     $display("PASS: link states, PDS padding helper, sideband, behavioral PHY, lane map and sequence counter"); $finish;
