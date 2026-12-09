@@ -96,12 +96,14 @@ package ucie_uvm_pkg;
       forever begin
         seq_item_port.get_next_item(req);
         @(negedge vif.clk);
+        // Capture the sequence allocated to this request before the
+        // acceptance edge increments the allocator.
+        sent_seq=vif.tx_sequence_debug;
         vif.fdi_tx_payload<=req.payload;
         vif.fdi_tx_stack<=req.stack_id;
         vif.fdi_tx_mode<=2'b00;
         vif.fdi_tx_valid<=1;
         do @(posedge vif.clk); while(!vif.fdi_tx_ready);
-        sent_seq=vif.tx_sequence_debug;
         req.seq_num=sent_seq;
         @(negedge vif.clk); vif.fdi_tx_valid<=0;
 
