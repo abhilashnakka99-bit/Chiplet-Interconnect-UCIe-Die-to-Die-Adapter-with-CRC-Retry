@@ -13,7 +13,7 @@ module ucie_tx_adapter_top #(
     input logic retry_header_valid_i, output logic retry_header_ready_o,
     input logic [15:0] retry_header_i, output logic retry_protocol_error_o,
     output logic phy_tx_valid_o, input logic phy_tx_ready_i,
-    input logic [543:0] phy_tx_flit_o,
+    output logic [543:0] phy_tx_flit_o,
     output logic [$clog2(REPLAY_DEPTH+1)-1:0] replay_occupancy_o,
     output logic replay_active_o, output logic replay_start_o,
     output logic format_error_o, output logic replay_overflow_o,
