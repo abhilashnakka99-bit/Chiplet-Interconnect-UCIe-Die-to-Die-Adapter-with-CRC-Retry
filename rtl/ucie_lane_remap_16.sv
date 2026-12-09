@@ -2,7 +2,7 @@
 // lane_map_i[dst*4 +: 4] selects the source byte lane for destination dst.
 module ucie_lane_remap_16 (
     input  logic [127:0] data_i,
-    input  logic [63:0]  lane_map_i,
+    input  wire  [63:0]  lane_map_i,
     output wire  [127:0] data_o,
     output wire          map_valid_o
 );
