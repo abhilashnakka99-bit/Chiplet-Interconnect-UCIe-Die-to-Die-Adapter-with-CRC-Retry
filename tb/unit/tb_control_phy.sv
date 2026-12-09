@@ -21,7 +21,12 @@ module tb_control_phy;
     .a_tx_valid_i(a_tx_valid),.a_tx_ready_o(a_tx_ready),.a_tx_data_i(a_tx_data),.a_rx_valid_o(a_rx_valid),.a_rx_ready_i(a_rx_ready),.a_rx_data_o(a_rx_data),
     .b_tx_valid_i(b_tx_valid),.b_tx_ready_o(b_tx_ready),.b_tx_data_i(b_tx_data),.b_rx_valid_o(b_rx_valid),.b_rx_ready_i(b_rx_ready),.b_rx_data_o(b_rx_data));
   ucie_behavioral_phy u_phy(.clk_i,.rst_ni,.tx_valid_i(phy_tx_valid),.tx_ready_o(phy_tx_ready),.tx_data_i(phy_tx_data),.error_mask_i(phy_error_mask),.drop_i(phy_drop),.rx_valid_o(phy_rx_valid),.rx_ready_i(phy_rx_ready),.rx_data_o(phy_rx_data),.error_injected_o(phy_error_event),.drop_event_o(phy_drop_event),.injected_count_o(phy_injected_count),.dropped_count_o(phy_dropped_count));
-  ucie_lane_remap_16 u_lane(lane_data_i,lane_map_i,lane_data_o,lane_map_valid);
+  ucie_lane_remap_16 u_lane (
+    .data_i(lane_data_i),
+    .lane_map_i(lane_map_i),
+    .data_o(lane_data_o),
+    .map_valid_o(lane_map_valid)
+  );
   ucie_seq_counter u_seq(.clk_i,.rst_ni,.allocate_i(seq_alloc),.sequence_o);
   task automatic tick; @(posedge clk_i); #1; endtask
 
