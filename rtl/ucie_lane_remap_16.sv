@@ -6,29 +6,19 @@ module ucie_lane_remap_16 (
     output logic [127:0] data_o,
     output logic         map_valid_o
 );
-    logic [15:0] seen;
-    logic [15:0] lane_mask;
-    integer dst;
-
-    // Use a variable shift for byte selection; byte 0 occupies data_i[7:0].
-    always_comb begin
+    always_comb begin : p_lane_remap
+        integer dst;
+        logic [3:0] src;
+        logic [15:0] seen;
         data_o = '0;
-        for (dst = 0; dst < 16; dst = dst + 1) begin
-            data_o[dst*8 +: 8] =
-                (data_i >> (8 * lane_map_i[dst*4 +: 4])) & 128'hFF;
-        end
-    end
-
-    // A valid remap is a permutation: each source lane appears exactly once.
-    always_comb begin
         seen = '0;
-        lane_mask = '0;
         map_valid_o = 1'b1;
         for (dst = 0; dst < 16; dst = dst + 1) begin
-            lane_mask = 16'h0001 << lane_map_i[dst*4 +: 4];
-            if ((seen & lane_mask) != 16'h0000)
+            src = lane_map_i[dst*4 +: 4];
+            data_o[dst*8 +: 8] = data_i[src*8 +: 8];
+            if (seen[src])
                 map_valid_o = 1'b0;
-            seen = seen | lane_mask;
+            seen[src] = 1'b1;
         end
     end
 endmodule
