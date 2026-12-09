@@ -62,8 +62,8 @@ module tb_control_phy;
     $display("LANE DBG selectors=%h %h %h %h %h %h %h %h onehots=%h %h %h %h %h %h %h %h mask=%h",
       lane_map_i[3:0],lane_map_i[7:4],lane_map_i[11:8],lane_map_i[15:12],
       lane_map_i[19:16],lane_map_i[23:20],lane_map_i[27:24],lane_map_i[31:28],
-      u_lane.lane_sel_oh[0],u_lane.lane_sel_oh[1],u_lane.lane_sel_oh[2],u_lane.lane_sel_oh[3],
-      u_lane.lane_sel_oh[4],u_lane.lane_sel_oh[5],u_lane.lane_sel_oh[6],u_lane.lane_sel_oh[7],u_lane.coverage_mask);
+      u_lane.m0,u_lane.m1,u_lane.m2,u_lane.m3,
+      u_lane.m4,u_lane.m5,u_lane.m6,u_lane.m7,u_lane.coverage_mask);
     if(!lane_map_valid || lane_data_o!==lane_data_i)
       $fatal(1,"lane identity mapping: valid=%b map=%h out=%h expected=%h",lane_map_valid,lane_map_i,lane_data_o,lane_data_i);
 
