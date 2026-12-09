@@ -101,8 +101,9 @@ module ucie_tx_replay_buffer #(
 
         if (nak_fire && nak_found) begin
             replay_ptr_d=nak_match_ptr;
-            replay_remaining_d=nak_replay_count;
-            replay_active_d=(nak_replay_count!='0);
+            // If a normal TX beat is accepted in this same cycle, include it in the replay window.
+            replay_remaining_d=nak_replay_count+((!replay_active_q && tx_fire)?COUNT_W'(1):'0);
+            replay_active_d=(replay_remaining_d!='0);
         end
 
         if (enqueue_fire) begin

@@ -5,6 +5,7 @@ module tb_retry_buffer;
   logic [15:0] hdr;
   logic hdr_valid;
   logic [15:0] retry_hdr;
+  logic retry_valid=0;
   logic ack_valid,nak_valid,proto_err;
   logic [7:0] ack_seq,nak_seq;
   logic enq_valid=0,enq_ready; logic [543:0] enq_flit;
@@ -16,7 +17,8 @@ module tb_retry_buffer;
   ucie_ack_nak_decoder u_dec(.header_i(retry_hdr),.ack_valid_o(ack_valid),.ack_seq_o(ack_seq),.nak_valid_o(nak_valid),.nak_seq_o(nak_seq),.protocol_error_o(proto_err));
   ucie_tx_replay_buffer #(.DEPTH(8)) dut(
     .clk_i,.rst_ni,.enqueue_valid_i(enq_valid),.enqueue_ready_o(enq_ready),.enqueue_flit_i(enq_flit),
-    .ack_valid_i(ack_valid),.ack_seq_i(ack_seq),.nak_valid_i(nak_valid),.nak_seq_i(nak_seq),
+    .ack_valid_i(retry_valid && ack_valid),.ack_seq_i(ack_seq),
+    .nak_valid_i(retry_valid && nak_valid),.nak_seq_i(nak_seq),
     .retry_ctrl_ready_o(ctrl_ready),.tx_valid_o(tx_valid),.tx_ready_i(tx_ready),.tx_flit_o(tx_flit),
     .occupancy_o(occupancy),.replay_active_o(replay_active),.overflow_o(overflow),.bad_ack_o(bad_ack),.bad_nak_o(bad_nak));
   function automatic logic [543:0] make_flit(input logic [7:0] seq);
@@ -31,26 +33,40 @@ module tb_retry_buffer;
   initial begin
     retry_hdr='0; enq_flit='0;
     repeat(2) tick(); rst_ni=1; #1;
-    // Hold the transmit side stalled while both entries are queued.
+    // Queue three entries while TX is stalled.
     enq_valid=1; enq_flit=make_flit(1); tick();
-    enq_flit=make_flit(2); tick(); enq_valid=0;
-    if(occupancy!=2 || !tx_valid || get_seq(tx_flit)!=1) $fatal(1,"queue fill or head ordering failed");
+    enq_flit=make_flit(2); tick();
+    enq_flit=make_flit(3); tick(); enq_valid=0;
+    if(occupancy!=3 || !tx_valid || get_seq(tx_flit)!=1) $fatal(1,"queue fill or head order failed");
+
+    // Transmit flits 1 and 2 normally.
     tx_ready=1; tick();
-    if(!tx_valid || get_seq(tx_flit)!=2) $fatal(1,"second original sequence missing");
-    tick(); if(tx_valid) $fatal(1,"unexpected unsent sequence");
+    if(!tx_valid || get_seq(tx_flit)!=2) $fatal(1,"sequence 2 missing");
+    tick();
+    if(!tx_valid || get_seq(tx_flit)!=3) $fatal(1,"sequence 3 missing");
 
-    // Wire NAK S=1 represents request N=2.
-    retry_hdr=16'h2100; #1;
-    if(!nak_valid || nak_seq!=2 || proto_err) $fatal(1,"NAK sequence normalization failed");
-    tx_ready=0; tick();
-    if(!replay_active || !tx_valid || get_seq(tx_flit)!=2) $fatal(1,"replay did not restart at sequence 2");
-    repeat(2) begin tick(); if(!tx_valid || get_seq(tx_flit)!=2 || ctrl_ready) $fatal(1,"stalled replay changed"); end
-    tx_ready=1; tick(); if(replay_active || tx_valid) $fatal(1,"replay completion incorrect");
+    // NAK S=1 requests replay from N=2, in the same cycle sequence 3 transmits.
+    retry_hdr=16'h2100; retry_valid=1; #1;
+    if(!nak_valid || nak_seq!=2 || proto_err || !ctrl_ready) $fatal(1,"NAK decode/ready failed");
+    tick(); retry_valid=0;
+    if(!replay_active || !tx_valid || get_seq(tx_flit)!=2) $fatal(1,"replay did not start at sequence 2");
 
-    // Cumulative ACK through sequence 2 retires both outstanding flits.
-    retry_hdr=16'h1200; #1;
-    if(!ack_valid || ack_seq!=2) $fatal(1,"ACK decode failed");
-    tick(); if(occupancy!=0 || bad_ack || bad_nak) $fatal(1,"cumulative ACK failed");
-    $display("PASS: queue order, NAK go-back-N replay, output stall and cumulative ACK"); $finish;
+    tx_ready=0;
+    repeat(2) begin
+      tick();
+      if(!tx_valid || get_seq(tx_flit)!=2 || ctrl_ready) $fatal(1,"stalled replay changed");
+    end
+    tx_ready=1; tick();
+    if(!tx_valid || get_seq(tx_flit)!=3) $fatal(1,"same-cycle TX beat missing from replay window");
+    tick();
+    if(replay_active || tx_valid) $fatal(1,"replay completion incorrect");
+
+    // Cumulative ACK through sequence 3 retires all three outstanding flits.
+    retry_hdr=16'h1300; retry_valid=1; #1;
+    if(!ack_valid || ack_seq!=3) $fatal(1,"ACK decode failed");
+    tick(); retry_valid=0;
+    if(occupancy!=0 || bad_ack || bad_nak) $fatal(1,"cumulative ACK failed");
+    $display("PASS: queue ordering, simultaneous NAK/TX, go-back-N replay, stall and cumulative ACK");
+    $finish;
   end
 endmodule
