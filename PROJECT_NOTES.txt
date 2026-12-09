@@ -1,0 +1,9 @@
+Initial project setup
+- PDK: Sky130A
+- OS: Windows + WSL2
+- Physical design: OpenLane 2 (user reports installed and working)
+- Simulation: Verilator
+- Verification background: UVM basics
+- RTL background: SystemVerilog
+
+Next task: implement and independently test the UCIe CRC-16 block, then integrate it with formatter crc_i.
