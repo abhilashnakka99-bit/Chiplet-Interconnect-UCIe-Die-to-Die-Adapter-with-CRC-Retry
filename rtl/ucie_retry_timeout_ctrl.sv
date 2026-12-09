@@ -38,7 +38,7 @@ module ucie_retry_timeout_ctrl #(
             timeout_seq_q<=8'h00;
             retrain_pending_q<=1'b0;
         end else begin
-            if(!link_active_i || ack_or_nak_fire_i)
+            if(!link_active_i || ack_or_nak_fire_i || timeout_replay_accept_i)
                 timeout_count_q<=9'd0;
             else if(flit_time_tick_i && !flit_tx_fire_i && timeout_count_q!=9'h1ff) begin
                 timeout_count_q<=timeout_count_q+9'd1;
