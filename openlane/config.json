@@ -1,8 +1,18 @@
 {
-  "DESIGN_NAME": "ucie_flit_formatter",
-  "VERILOG_FILES": ["dir::../rtl/ucie_flit_formatter.sv"],
+  "DESIGN_NAME": "ucie_tx_adapter_top",
+  "VERILOG_FILES": [
+    "dir::../rtl/ucie_flit_header_encoder.sv",
+    "dir::../rtl/ucie_ack_nak_decoder.sv",
+    "dir::../rtl/ucie_crc16_gen.sv",
+    "dir::../rtl/ucie_flit_formatter.sv",
+    "dir::../rtl/ucie_tx_replay_buffer.sv",
+    "dir::../rtl/ucie_tx_adapter_top.sv"
+  ],
   "CLOCK_PORT": "clk_i",
-  "CLOCK_PERIOD": 20.0,
+  "CLOCK_PERIOD": 100.0,
   "PDK": "sky130A",
-  "pdk::sky130A": {"FP_CORE_UTIL": 35, "PL_TARGET_DENSITY_PCT": 45}
+  "pdk::sky130A": {
+    "FP_CORE_UTIL": 30,
+    "PL_TARGET_DENSITY_PCT": 40
+  }
 }

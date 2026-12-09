@@ -1,9 +1,9 @@
-Initial project setup
-- PDK: Sky130A
+Project setup
+- UCIe target: Revision 1.1 selected Format 2 Streaming Protocol adapter subset
+- PDK: SkyWater Sky130A
 - OS: Windows + WSL2
-- Physical design: OpenLane 2 (user reports installed and working)
-- Simulation: Verilator
-- Verification background: UVM basics
-- RTL background: SystemVerilog
+- Physical design: OpenLane 2
+- Simulation/lint: Verilator
+- Verification: directed SV tests + Python CRC model; optional experimental UVM formatter smoke test
 
-Next task: implement and independently test the UCIe CRC-16 block, then integrate it with formatter crc_i.
+Do not merge/publish the current feature branch as verified until the CI regression passes. The official UCIe 1.1 crc_gen.vs golden file cross-check and WSL2 OpenLane run are still required. See docs/project_scope.md and docs/verification_plan.md.

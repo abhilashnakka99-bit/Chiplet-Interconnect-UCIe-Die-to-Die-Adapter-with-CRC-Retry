@@ -1,7 +1,8 @@
 obj_dir/
+openlane/runs/
 *.vcd
 *.fst
 *.lxt
-openlane/runs/
-__pycache__/
 *.log
+__pycache__/
+*.pyc

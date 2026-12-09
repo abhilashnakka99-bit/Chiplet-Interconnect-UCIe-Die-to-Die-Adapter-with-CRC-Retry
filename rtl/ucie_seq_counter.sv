@@ -1,0 +1,11 @@
+// 8-bit retry sequence allocator; sequence zero is reserved.
+module ucie_seq_counter (
+    input logic clk_i, input logic rst_ni, input logic allocate_i,
+    output logic [7:0] sequence_o
+);
+    always_ff @(posedge clk_i or negedge rst_ni) begin
+        if (!rst_ni) sequence_o <= 8'h01;
+        else if (allocate_i)
+            sequence_o <= (sequence_o == 8'hFF) ? 8'h01 : sequence_o + 8'd1;
+    end
+endmodule
