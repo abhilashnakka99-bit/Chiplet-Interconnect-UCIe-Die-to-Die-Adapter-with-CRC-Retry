@@ -8,7 +8,7 @@ module tb_retry_buffer;
   logic ack_valid,nak_valid,proto_err;
   logic [7:0] ack_seq,nak_seq;
   logic enq_valid=0,enq_ready; logic [543:0] enq_flit;
-  logic ctrl_ready,tx_valid,tx_ready=1; logic [543:0] tx_flit;
+  logic ctrl_ready,tx_valid,tx_ready=0; logic [543:0] tx_flit;
   logic [3:0] occupancy; logic replay_active,overflow,bad_ack,bad_nak;
 
   always #5 clk_i=~clk_i;
@@ -31,21 +31,26 @@ module tb_retry_buffer;
   initial begin
     retry_hdr='0; enq_flit='0;
     repeat(2) tick(); rst_ni=1; #1;
+    // Hold the transmit side stalled while both entries are queued.
     enq_valid=1; enq_flit=make_flit(1); tick();
     enq_flit=make_flit(2); tick(); enq_valid=0;
-    if(occupancy!=2) $fatal(1,"enqueue occupancy wrong");
-    if(!tx_valid || get_seq(tx_flit)!=1) $fatal(1,"first sequence missing");
-    tick(); if(!tx_valid || get_seq(tx_flit)!=2) $fatal(1,"second sequence missing");
+    if(occupancy!=2 || !tx_valid || get_seq(tx_flit)!=1) $fatal(1,"queue fill or head ordering failed");
+    tx_ready=1; tick();
+    if(!tx_valid || get_seq(tx_flit)!=2) $fatal(1,"second original sequence missing");
     tick(); if(tx_valid) $fatal(1,"unexpected unsent sequence");
+
+    // Wire NAK S=1 represents request N=2.
     retry_hdr=16'h2100; #1;
     if(!nak_valid || nak_seq!=2 || proto_err) $fatal(1,"NAK sequence normalization failed");
-    tick();
+    tx_ready=0; tick();
     if(!replay_active || !tx_valid || get_seq(tx_flit)!=2) $fatal(1,"replay did not restart at sequence 2");
-    tx_ready=0; repeat(2) begin tick(); if(!tx_valid || get_seq(tx_flit)!=2 || ctrl_ready) $fatal(1,"stalled replay changed"); end
+    repeat(2) begin tick(); if(!tx_valid || get_seq(tx_flit)!=2 || ctrl_ready) $fatal(1,"stalled replay changed"); end
     tx_ready=1; tick(); if(replay_active || tx_valid) $fatal(1,"replay completion incorrect");
+
+    // Cumulative ACK through sequence 2 retires both outstanding flits.
     retry_hdr=16'h1200; #1;
     if(!ack_valid || ack_seq!=2) $fatal(1,"ACK decode failed");
     tick(); if(occupancy!=0 || bad_ack || bad_nak) $fatal(1,"cumulative ACK failed");
-    $display("PASS: sequence header decode, NAK go-back-N replay and cumulative ACK"); $finish;
+    $display("PASS: queue order, NAK go-back-N replay, output stall and cumulative ACK"); $finish;
   end
 endmodule
