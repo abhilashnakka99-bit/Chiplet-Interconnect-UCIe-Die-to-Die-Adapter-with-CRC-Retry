@@ -1,13 +1,11 @@
 // Generic 16-lane byte permutation primitive.
-// lane_map_i packs one 4-bit source-lane selector per destination lane.
+// lane_map_i packs one 4-bit source index per destination lane.
 module ucie_lane_remap_16 (
     input  logic [127:0] data_i,
     input  logic [63:0]  lane_map_i,
     output wire  [127:0] data_o,
-    output logic        map_valid_o
+    output wire          map_valid_o
 );
-    wire [3:0] selector [0:15];
-
     function automatic logic [7:0] select_lane_byte(
         input logic [127:0] data,
         input logic [3:0] source
@@ -37,21 +35,25 @@ module ucie_lane_remap_16 (
 
     genvar g;
     generate
-        for (g=0; g<16; g=g+1) begin : gen_lane
-            assign selector[g] = lane_map_i[g*4 +: 4];
-            assign data_o[g*8 +: 8] = select_lane_byte(data_i, selector[g]);
+        for (g=0; g<16; g=g+1) begin : gen_lane_select
+            assign data_o[g*8 +: 8] =
+                select_lane_byte(data_i, lane_map_i[g*4 +: 4]);
         end
     endgenerate
 
-    always_comb begin : p_validate_permutation
-        integer i;
-        integer j;
-        map_valid_o = 1'b1;
-        for (i=0; i<16; i=i+1) begin
-            for (j=i+1; j<16; j=j+1) begin
-                if (selector[i] == selector[j])
-                    map_valid_o = 1'b0;
+    wire [255:0] pair_collision;
+    genvar a,b;
+    generate
+        for (a=0; a<16; a=a+1) begin : gen_pair_a
+            for (b=0; b<16; b=b+1) begin : gen_pair_b
+                if (b>a) begin
+                    assign pair_collision[a*16+b] =
+                        (lane_map_i[a*4 +: 4] == lane_map_i[b*4 +: 4]);
+                end else begin
+                    assign pair_collision[a*16+b] = 1'b0;
+                end
             end
         end
-    end
+    endgenerate
+    assign map_valid_o = ~(|pair_collision);
 endmodule
