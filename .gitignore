@@ -1,0 +1,13 @@
+# simulation / build outputs
+flow/sim/out/
+flow/sim/out_cov/
+obj_dir/
+work/
+csrc/
+simv*
+xcelium.d/
+*.vcd
+*.fst
+*.ucdb
+# fetched by scripts/setup_uvm.sh
+third_party/
