@@ -7,7 +7,8 @@
 // BEGINNER NOTE:
 //   A SystemVerilog "package" is a container for things many files need to
 //   agree on (bus widths, state encodings, message codes...). Every RTL and
-//   testbench file does `import ucie_pkg::*;` so a width changed here changes
+//   testbench file refers to these as ucie_pkg::NAME (RTL) or imports them
+//   with `import ucie_pkg::*;` (testbench), so a width changed here changes
 //   everywhere.
 //
 // SPEC NOTE:

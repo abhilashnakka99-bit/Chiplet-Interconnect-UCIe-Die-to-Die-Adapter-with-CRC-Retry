@@ -18,7 +18,6 @@
 // whose first beat was already taken is always allowed to finish, so the
 // packer never gets stuck holding half a flit.
 // =============================================================================
-import ucie_pkg::*;
 module ucie_tx_packer
 (
   input  logic                 clk,
@@ -29,19 +28,19 @@ module ucie_tx_packer
 
   // protocol layer side (FDI-like)
   input  logic                 lp_valid,
-  input  logic [FDI_W-1:0]     lp_data,
+  input  logic [ucie_pkg::FDI_W-1:0]     lp_data,
   output logic                 pl_trdy,
 
   // retry-buffer side
   output logic                 pay_valid,
-  output logic [PAYLOAD_W-1:0] pay_data,
+  output logic [ucie_pkg::PAYLOAD_W-1:0] pay_data,
   input  logic                 pay_ready,
 
   output logic                 empty_o        // nothing buffered (for PM drain)
 );
 
   logic             have_lo;     // beat 0 is stored, waiting for beat 1
-  logic [FDI_W-1:0] lo_q;
+  logic [ucie_pkg::FDI_W-1:0] lo_q;
 
   // Beat 1 can be taken if the output register is free (or freeing now).
   logic can_take_hi;

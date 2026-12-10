@@ -12,7 +12,6 @@
 // exactly the rate two beats can leave here. An SVA checks that a new flit
 // never arrives while the upper half is still waiting (overflow_o).
 // =============================================================================
-import ucie_pkg::*;
 module ucie_rx_unpacker
 (
   input  logic                 clk,
@@ -20,16 +19,16 @@ module ucie_rx_unpacker
   input  logic                 srst,
 
   input  logic                 in_valid,
-  input  logic [PAYLOAD_W-1:0] in_data,
+  input  logic [ucie_pkg::PAYLOAD_W-1:0] in_data,
 
   output logic                 pl_valid,
-  output logic [FDI_W-1:0]     pl_data,
+  output logic [ucie_pkg::FDI_W-1:0]     pl_data,
 
   output logic                 overflow_o
 );
 
   logic             have_hi;
-  logic [FDI_W-1:0] hi_q;
+  logic [ucie_pkg::FDI_W-1:0] hi_q;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -42,8 +41,8 @@ module ucie_rx_unpacker
       pl_valid <= 1'b0;
     end else if (in_valid) begin
       pl_valid <= 1'b1;
-      pl_data  <= in_data[FDI_W-1:0];          // beat 0 now
-      hi_q     <= in_data[PAYLOAD_W-1:FDI_W];  // beat 1 next cycle
+      pl_data  <= in_data[ucie_pkg::FDI_W-1:0];          // beat 0 now
+      hi_q     <= in_data[ucie_pkg::PAYLOAD_W-1:ucie_pkg::FDI_W];  // beat 1 next cycle
       have_hi  <= 1'b1;
     end else if (have_hi) begin
       pl_valid <= 1'b1;

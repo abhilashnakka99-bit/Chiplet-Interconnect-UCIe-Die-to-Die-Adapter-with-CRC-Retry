@@ -14,7 +14,6 @@
 // A stuck lane fails every cycle; a few random bit errors do not condemn an
 // otherwise healthy lane (ERR_MAX tolerance).
 // =============================================================================
-import ucie_pkg::*;
 module ucie_lane_trainer
 #(
   parameter int SETTLE  = 256,
@@ -27,13 +26,13 @@ module ucie_lane_trainer
   input  logic             start_i,       // pulse when LANE_TRAIN is entered
 
   // TX pattern generator
-  output logic [PHY_W-1:0] tx_pattern_o,
+  output logic [ucie_pkg::PHY_W-1:0] tx_pattern_o,
 
   // RX checker
   input  logic             rx_valid_i,
-  input  logic [PHY_W-1:0] rx_data_i,
+  input  logic [ucie_pkg::PHY_W-1:0] rx_data_i,
   output logic             done_o,
-  output logic [N_PHY-1:0] bad_mask_o
+  output logic [ucie_pkg::N_PHY-1:0] bad_mask_o
 );
 
   // ------------------------------------------------------------- TX side
@@ -43,8 +42,8 @@ module ucie_lane_trainer
     else        tx_phase <= ~tx_phase;
 
   always_comb begin
-    for (int p = 0; p < N_PHY; p = p + 1)
-      tx_pattern_o[p*LANE_W +: LANE_W] = tx_phase ? ~ucie_pkg::lane_pattern(5'(p)) : ucie_pkg::lane_pattern(5'(p));
+    for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1)
+      tx_pattern_o[p*ucie_pkg::LANE_W +: ucie_pkg::LANE_W] = tx_phase ? ~ucie_pkg::lane_pattern(5'(p)) : ucie_pkg::lane_pattern(5'(p));
   end
 
   // ------------------------------------------------------------- RX side
@@ -55,15 +54,15 @@ module ucie_lane_trainer
   tstate_e          st;
   logic [CW-1:0]    cnt;
   logic             first;
-  logic [PHY_W-1:0] prev;
-  logic [EW-1:0]    errs [0:N_PHY-1];
+  logic [ucie_pkg::PHY_W-1:0] prev;
+  logic [EW-1:0]    errs [0:ucie_pkg::N_PHY-1];
 
-  logic [N_PHY-1:0] lane_ok;
+  logic [ucie_pkg::N_PHY-1:0] lane_ok;
   always_comb begin
-    for (int p = 0; p < N_PHY; p = p + 1) begin
-      lane_ok[p] = ((rx_data_i[p*LANE_W +: LANE_W] ==  ucie_pkg::lane_pattern(5'(p))) ||
-                    (rx_data_i[p*LANE_W +: LANE_W] == ~ucie_pkg::lane_pattern(5'(p)))) &&
-                   (first || (rx_data_i[p*LANE_W +: LANE_W] != prev[p*LANE_W +: LANE_W]));
+    for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1) begin
+      lane_ok[p] = ((rx_data_i[p*ucie_pkg::LANE_W +: ucie_pkg::LANE_W] ==  ucie_pkg::lane_pattern(5'(p))) ||
+                    (rx_data_i[p*ucie_pkg::LANE_W +: ucie_pkg::LANE_W] == ~ucie_pkg::lane_pattern(5'(p)))) &&
+                   (first || (rx_data_i[p*ucie_pkg::LANE_W +: ucie_pkg::LANE_W] != prev[p*ucie_pkg::LANE_W +: ucie_pkg::LANE_W]));
     end
   end
 
@@ -74,13 +73,13 @@ module ucie_lane_trainer
       first      <= 1'b1;
       prev       <= '0;
       bad_mask_o <= '0;
-      for (int p = 0; p < N_PHY; p = p + 1) errs[p] <= '0;
+      for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1) errs[p] <= '0;
     end else begin
       if (start_i) begin
         st    <= T_SETTLE;
         cnt   <= '0;
         first <= 1'b1;
-        for (int p = 0; p < N_PHY; p = p + 1) errs[p] <= '0;
+        for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1) errs[p] <= '0;
       end else begin
         case (st)
           T_SETTLE: begin
@@ -94,12 +93,12 @@ module ucie_lane_trainer
             prev  <= rx_data_i;
             first <= 1'b0;
             cnt   <= cnt + 1'b1;
-            for (int p = 0; p < N_PHY; p = p + 1)
+            for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1)
               if (!lane_ok[p] && errs[p] != EW'(WIN)) errs[p] <= errs[p] + 1'b1;
             if (cnt == CW'(WIN - 1)) st <= T_DONE;
           end
           T_DONE: begin
-            for (int p = 0; p < N_PHY; p = p + 1) bad_mask_o[p] <= (errs[p] > EW'(ERR_MAX));
+            for (int p = 0; p < ucie_pkg::N_PHY; p = p + 1) bad_mask_o[p] <= (errs[p] > EW'(ERR_MAX));
           end
           default: ;
         endcase

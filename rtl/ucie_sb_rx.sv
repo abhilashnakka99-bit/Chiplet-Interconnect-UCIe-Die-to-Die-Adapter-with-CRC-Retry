@@ -7,7 +7,6 @@
 // message (LSB first). Messages failing the parity check are discarded and
 // reported on perr_o (the sender's periodic re-send recovers).
 // =============================================================================
-import ucie_pkg::*;
 module ucie_sb_rx
 (
   input  logic                clk,
@@ -16,13 +15,13 @@ module ucie_sb_rx
   input  logic                sb_in,
 
   output logic                msg_valid,
-  output logic [SB_MSG_W-1:0] msg,
+  output logic [ucie_pkg::SB_MSG_W-1:0] msg,
   output logic                perr_o
 );
 
   logic                active;
   logic [6:0]          cnt;
-  logic [SB_MSG_W-1:0] shreg;
+  logic [ucie_pkg::SB_MSG_W-1:0] shreg;
 
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
@@ -41,13 +40,13 @@ module ucie_sb_rx
           cnt    <= '0;
         end
       end else begin
-        shreg <= {sb_in, shreg[SB_MSG_W-1:1]};   // LSB arrives first
+        shreg <= {sb_in, shreg[ucie_pkg::SB_MSG_W-1:1]};   // LSB arrives first
         cnt   <= cnt + 1'b1;
         if (cnt == 7'd63) begin
           active <= 1'b0;
-          if (^{sb_in, shreg[SB_MSG_W-1:1]} == 1'b0) begin
+          if (^{sb_in, shreg[ucie_pkg::SB_MSG_W-1:1]} == 1'b0) begin
             msg_valid <= 1'b1;
-            msg       <= {sb_in, shreg[SB_MSG_W-1:1]};
+            msg       <= {sb_in, shreg[ucie_pkg::SB_MSG_W-1:1]};
           end else begin
             perr_o <= 1'b1;
           end

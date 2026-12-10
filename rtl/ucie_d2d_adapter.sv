@@ -24,7 +24,6 @@
 //          ucie_lsm  <--->  sb_tx / sb_rx   ======  sideband (1 wire each way)
 //
 // =============================================================================
-import ucie_pkg::*;
 module ucie_d2d_adapter
 #(
   parameter int REPLAY_DEPTH   = 16,
@@ -40,10 +39,10 @@ module ucie_d2d_adapter
 
   // ------------------------------------------------ protocol layer (FDI-like)
   input  logic               lp_valid,
-  input  logic [FDI_W-1:0]   lp_data,
+  input  logic [ucie_pkg::FDI_W-1:0]   lp_data,
   output logic               pl_trdy,
   output logic               pl_valid,
-  output logic [FDI_W-1:0]   pl_data,
+  output logic [ucie_pkg::FDI_W-1:0]   pl_data,
 
   input  logic               lp_state_req,
   input  logic [1:0]         lp_pm_req,
@@ -55,9 +54,9 @@ module ucie_d2d_adapter
 
   // ------------------------------------------------ mainband (RDI-like)
   output logic               phy_tx_valid,
-  output logic [PHY_W-1:0]   phy_tx_data,
+  output logic [ucie_pkg::PHY_W-1:0]   phy_tx_data,
   input  logic               phy_rx_valid,
-  input  logic [PHY_W-1:0]   phy_rx_data,
+  input  logic [ucie_pkg::PHY_W-1:0]   phy_rx_data,
 
   // ------------------------------------------------ sideband
   output logic               sb_tx,
@@ -67,41 +66,41 @@ module ucie_d2d_adapter
   output logic [15:0]        st_crc_err_cnt,
   output logic [15:0]        st_replay_cnt,
   output logic [15:0]        st_retrain_cnt,
-  output logic [N_PHY-1:0]   st_rx_lane_mask,
-  output logic [N_PHY-1:0]   st_tx_lane_mask,
+  output logic [ucie_pkg::N_PHY-1:0]   st_rx_lane_mask,
+  output logic [ucie_pkg::N_PHY-1:0]   st_tx_lane_mask,
   output logic [1:0]         st_err_cause
 );
 
   // ------------------------------------------------------------- wires
   logic                 retry_srst, tx_en, rx_en, packer_accept, retry_accept;
   logic                 replay_start, train_mode, train_start;
-  logic [N_PHY-1:0]     tx_mask, rx_mask;
+  logic [ucie_pkg::N_PHY-1:0]     tx_mask, rx_mask;
 
   logic                 pay_valid, pay_ready, packer_empty;
-  logic [PAYLOAD_W-1:0] pay_data;
+  logic [ucie_pkg::PAYLOAD_W-1:0] pay_data;
 
   logic                 rem_ack_valid, rem_nak_valid;
-  logic [SEQ_W-1:0]     rem_ack_seq,   rem_nak_seq;
+  logic [ucie_pkg::SEQ_W-1:0]     rem_ack_seq,   rem_nak_seq;
   logic                 loc_cmd_valid;
   logic [1:0]           loc_cmd;
-  logic [SEQ_W-1:0]     loc_cmd_seq;
+  logic [ucie_pkg::SEQ_W-1:0]     loc_cmd_seq;
 
   logic                 tx_flit_valid;
-  logic [FLIT_W-1:0]    tx_flit, rx_flit;
-  logic [SEQ_W-1:0]     outstanding;
+  logic [ucie_pkg::FLIT_W-1:0]    tx_flit, rx_flit;
+  logic [ucie_pkg::SEQ_W-1:0]     outstanding;
   logic                 escalate;
   logic                 replay_nak, replay_tmo, replay_rtr;
 
   logic                 dlv_valid;
-  logic [PAYLOAD_W-1:0] dlv_data;
+  logic [ucie_pkg::PAYLOAD_W-1:0] dlv_data;
   logic                 crc_err;
 
-  logic [PHY_W-1:0]     tx_mapped, train_pattern;
+  logic [ucie_pkg::PHY_W-1:0]     tx_mapped, train_pattern;
   logic                 train_done;
-  logic [N_PHY-1:0]     train_mask;
+  logic [ucie_pkg::N_PHY-1:0]     train_mask;
 
   logic                 sb_push_a, sb_push_b, sb_rx_valid;
-  logic [SB_MSG_W-1:0]  sb_msg_a, sb_msg_b, sb_rx_msg;
+  logic [ucie_pkg::SB_MSG_W-1:0]  sb_msg_a, sb_msg_b, sb_rx_msg;
 
   // ------------------------------------------------------------- TX path
   ucie_tx_packer u_packer (
@@ -187,7 +186,7 @@ module ucie_d2d_adapter
     .retrain_cnt_o(st_retrain_cnt), .err_cause_o(st_err_cause)
   );
 
-  assign pl_link_up = (pl_state_sts == LS_ACTIVE);
+  assign pl_link_up = (pl_state_sts == ucie_pkg::LS_ACTIVE);
 
   // ------------------------------------------------------------- counters
   always_ff @(posedge clk or negedge rst_n) begin

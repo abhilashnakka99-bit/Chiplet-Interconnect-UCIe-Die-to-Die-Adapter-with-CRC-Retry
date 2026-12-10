@@ -11,11 +11,10 @@
 //   read). Because it is a fixed-length loop, synthesis "unrolls" it into a
 //   tree of XOR gates, so the whole CRC is computed in one clock cycle.
 // =============================================================================
-import ucie_pkg::*;
 module ucie_crc16
 (
-  input  logic [CRC_DATA_W-1:0] data_i,
-  output logic [CRC_W-1:0]      crc_o
+  input  logic [ucie_pkg::CRC_DATA_W-1:0] data_i,
+  output logic [ucie_pkg::CRC_W-1:0]      crc_o
 );
   assign crc_o = ucie_pkg::crc16_calc(data_i);
 endmodule
