@@ -21,7 +21,6 @@
 //
 // Modulo-64 compare: diff = seq - E. diff in 1..31 => ahead, 32..63 => behind.
 // =============================================================================
-import ucie_pkg::*;
 module ucie_retry_rx
 (
   input  logic                 clk,
@@ -30,65 +29,65 @@ module ucie_retry_rx
 
   input  logic                 rx_en_i,
   input  logic                 flit_valid,
-  input  logic [FLIT_W-1:0]    flit,
+  input  logic [ucie_pkg::FLIT_W-1:0]    flit,
 
   // in-order payload to the unpacker
   output logic                 deliver_valid,
-  output logic [PAYLOAD_W-1:0] deliver_data,
+  output logic [ucie_pkg::PAYLOAD_W-1:0] deliver_data,
 
   // partner's ACK/NAK about our TX flits
   output logic                 rem_ack_valid,
-  output logic [SEQ_W-1:0]     rem_ack_seq,
+  output logic [ucie_pkg::SEQ_W-1:0]     rem_ack_seq,
   output logic                 rem_nak_valid,
-  output logic [SEQ_W-1:0]     rem_nak_seq,
+  output logic [ucie_pkg::SEQ_W-1:0]     rem_nak_seq,
 
   // ACK/NAK we want our TX to send
   output logic                 loc_cmd_valid,
   output logic [1:0]           loc_cmd,
-  output logic [SEQ_W-1:0]     loc_cmd_seq,
+  output logic [ucie_pkg::SEQ_W-1:0]     loc_cmd_seq,
 
   // event pulses for counters / coverage / SVA
   output logic                 crc_err_o,
   output logic                 seq_ahead_o,
   output logic                 seq_dup_o,
   output logic                 nak_sent_o,
-  output logic [SEQ_W-1:0]     exp_seq_o
+  output logic [ucie_pkg::SEQ_W-1:0]     exp_seq_o
 );
 
   // ---------------------------------------------------------- decode
-  logic [HDR_W-1:0]     hdr;
-  logic [PAYLOAD_W-1:0] pay;
-  logic [CRC_W-1:0]     rx_crc, calc_crc;
+  logic [ucie_pkg::HDR_W-1:0]     hdr;
+  logic [ucie_pkg::PAYLOAD_W-1:0] pay;
+  logic [ucie_pkg::CRC_W-1:0]     rx_crc, calc_crc;
 
-  assign hdr    = flit[HDR_W-1:0];
-  assign pay    = flit[HDR_W +: PAYLOAD_W];
-  assign rx_crc = flit[FLIT_W-1 -: CRC_W];
+  assign hdr    = flit[ucie_pkg::HDR_W-1:0];
+  assign pay    = flit[ucie_pkg::HDR_W +: ucie_pkg::PAYLOAD_W];
+  assign rx_crc = flit[ucie_pkg::FLIT_W-1 -: ucie_pkg::CRC_W];
 
-  ucie_crc16 u_crc (.data_i(flit[CRC_DATA_W-1:0]), .crc_o(calc_crc));
+  ucie_crc16 u_crc (.data_i(flit[ucie_pkg::CRC_DATA_W-1:0]), .crc_o(calc_crc));
 
   logic [1:0]       h_type, h_ack;
-  logic [SEQ_W-1:0] h_seq, h_ackseq;
+  logic [ucie_pkg::SEQ_W-1:0] h_seq, h_ackseq;
   assign h_type   = hdr[15:14];
   assign h_ack    = hdr[13:12];
   assign h_seq    = hdr[11:6];
   assign h_ackseq = hdr[5:0];
 
-  logic [SEQ_W-1:0] exp_seq;
+  logic [ucie_pkg::SEQ_W-1:0] exp_seq;
   logic             nak_sched;
   assign exp_seq_o = exp_seq;
 
   logic             v, crc_ok, is_data;
-  logic [SEQ_W-1:0] diff;
+  logic [ucie_pkg::SEQ_W-1:0] diff;
   assign v       = rx_en_i && flit_valid;
   assign crc_ok  = (calc_crc == rx_crc);
-  assign is_data = (h_type == FT_DATA);
+  assign is_data = (h_type == ucie_pkg::FT_DATA);
   assign diff    = h_seq - exp_seq;
 
   logic in_order, ahead, dup, bad_crc;
   assign bad_crc  = v && !crc_ok;
   assign in_order = v && crc_ok && is_data && (diff == 0);
-  assign ahead    = v && crc_ok && is_data && (diff != 0) && !diff[SEQ_W-1];
-  assign dup      = v && crc_ok && is_data &&  diff[SEQ_W-1];
+  assign ahead    = v && crc_ok && is_data && (diff != 0) && !diff[ucie_pkg::SEQ_W-1];
+  assign dup      = v && crc_ok && is_data &&  diff[ucie_pkg::SEQ_W-1];
 
   logic want_nak;
   assign want_nak = (bad_crc || ahead) && !nak_sched;
@@ -105,7 +104,7 @@ module ucie_retry_rx
       rem_nak_valid <= 1'b0;
       rem_nak_seq   <= '0;
       loc_cmd_valid <= 1'b0;
-      loc_cmd       <= AC_NONE;
+      loc_cmd       <= ucie_pkg::AC_NONE;
       loc_cmd_seq   <= '0;
     end else if (srst) begin
       exp_seq       <= '0;
@@ -116,8 +115,8 @@ module ucie_retry_rx
       loc_cmd_valid <= 1'b0;
     end else begin
       // 1. piggy-backed ACK/NAK for our transmitter (only trust good CRC)
-      rem_ack_valid <= v && crc_ok && (h_ack == AC_ACK);
-      rem_nak_valid <= v && crc_ok && (h_ack == AC_NAK);
+      rem_ack_valid <= v && crc_ok && (h_ack == ucie_pkg::AC_ACK);
+      rem_nak_valid <= v && crc_ok && (h_ack == ucie_pkg::AC_NAK);
       rem_ack_seq   <= h_ackseq;
       rem_nak_seq   <= h_ackseq;
 
@@ -133,16 +132,16 @@ module ucie_retry_rx
       loc_cmd_valid <= 1'b0;
       if (want_nak) begin
         loc_cmd_valid <= 1'b1;
-        loc_cmd       <= AC_NAK;
+        loc_cmd       <= ucie_pkg::AC_NAK;
         loc_cmd_seq   <= exp_seq;
         nak_sched     <= 1'b1;
       end else if (in_order) begin
         loc_cmd_valid <= 1'b1;
-        loc_cmd       <= AC_ACK;
+        loc_cmd       <= ucie_pkg::AC_ACK;
         loc_cmd_seq   <= h_seq;
       end else if (dup) begin
         loc_cmd_valid <= 1'b1;
-        loc_cmd       <= AC_ACK;
+        loc_cmd       <= ucie_pkg::AC_ACK;
         loc_cmd_seq   <= exp_seq - 1'b1;
       end
     end

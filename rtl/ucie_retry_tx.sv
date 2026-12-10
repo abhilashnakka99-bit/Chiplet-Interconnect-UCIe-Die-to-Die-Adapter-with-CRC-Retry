@@ -30,7 +30,6 @@
 // Pacing: at most one DATA flit every 2 cycles (NOP in between) so the
 // receiver's 2-beat unpacker can never overflow.
 // =============================================================================
-import ucie_pkg::*;
 module ucie_retry_tx
 #(
   parameter int DEPTH      = 16,    // replay buffer entries (must be <= 31)
@@ -47,41 +46,41 @@ module ucie_retry_tx
 
   // payload from packer
   input  logic                 pay_valid,
-  input  logic [PAYLOAD_W-1:0] pay_data,
+  input  logic [ucie_pkg::PAYLOAD_W-1:0] pay_data,
   output logic                 pay_ready,
 
   // ACK / NAK received from partner (decoded by our retry_rx)
   input  logic                 rem_ack_valid,
-  input  logic [SEQ_W-1:0]     rem_ack_seq,
+  input  logic [ucie_pkg::SEQ_W-1:0]     rem_ack_seq,
   input  logic                 rem_nak_valid,
-  input  logic [SEQ_W-1:0]     rem_nak_seq,
+  input  logic [ucie_pkg::SEQ_W-1:0]     rem_nak_seq,
 
   // ACK / NAK that our retry_rx wants us to send
   input  logic                 loc_cmd_valid,
   input  logic [1:0]           loc_cmd,
-  input  logic [SEQ_W-1:0]     loc_cmd_seq,
+  input  logic [ucie_pkg::SEQ_W-1:0]     loc_cmd_seq,
 
   // flit out (registered)
   output logic                 flit_valid,
-  output logic [FLIT_W-1:0]    flit,
+  output logic [ucie_pkg::FLIT_W-1:0]    flit,
 
   // status / events for the LSM, counters, coverage and SVA
-  output logic [SEQ_W-1:0]     outstanding_o,
+  output logic [ucie_pkg::SEQ_W-1:0]     outstanding_o,
   output logic                 escalate_o,
   output logic                 replay_nak_o,     // pulse: replay due to NAK
   output logic                 replay_tmo_o,     // pulse: replay due to timeout
   output logic                 replay_rtr_o,     // pulse: replay after retrain
   output logic                 sent_new_o,       // pulse: new DATA flit sent
   output logic                 sent_replay_o,    // pulse: replayed DATA sent
-  output logic [SEQ_W-1:0]     tx_seq_o,
-  output logic [SEQ_W-1:0]     ack_ptr_o
+  output logic [ucie_pkg::SEQ_W-1:0]     tx_seq_o,
+  output logic [ucie_pkg::SEQ_W-1:0]     ack_ptr_o
 );
 
   localparam int AW = $clog2(DEPTH);
   localparam int TW = $clog2(TIMEOUT + 1);
 
   // ---------------------------------------------------------------- state
-  logic [SEQ_W-1:0]     tx_seq, ack_ptr, replay_ptr;
+  logic [ucie_pkg::SEQ_W-1:0]     tx_seq, ack_ptr, replay_ptr;
   logic                 replaying;
   logic                 last_data;              // pacing
   logic [TW-1:0]        tmr;
@@ -89,11 +88,11 @@ module ucie_retry_tx
 
   logic                 pend_valid;             // ACK/NAK waiting to go out
   logic [1:0]           pend_cmd;
-  logic [SEQ_W-1:0]     pend_seq;
+  logic [ucie_pkg::SEQ_W-1:0]     pend_seq;
 
-  logic [PAYLOAD_W-1:0] rbuf [0:DEPTH-1];           // replay buffer
+  logic [ucie_pkg::PAYLOAD_W-1:0] rbuf [0:DEPTH-1];           // replay buffer
 
-  logic [SEQ_W-1:0] outstanding;
+  logic [ucie_pkg::SEQ_W-1:0] outstanding;
   assign outstanding   = tx_seq - ack_ptr;
   assign outstanding_o = outstanding;
   assign tx_seq_o      = tx_seq;
@@ -102,7 +101,7 @@ module ucie_retry_tx
   // ------------------------------------------------- ACK / NAK processing
   // ACK(s) is valid if s is one of the outstanding seqs.
   // NAK(E) is valid if ack_ptr <= E <= tx_seq (E==tx_seq: nothing to resend).
-  logic [SEQ_W-1:0] ack_off, nak_off;
+  logic [ucie_pkg::SEQ_W-1:0] ack_off, nak_off;
   assign ack_off = rem_ack_seq - ack_ptr;
   assign nak_off = rem_nak_seq - ack_ptr;
 
@@ -110,7 +109,7 @@ module ucie_retry_tx
   assign nak_ok = tx_en_i && rem_nak_valid && (nak_off <= outstanding);
   assign ack_ok = tx_en_i && rem_ack_valid && (ack_off <  outstanding);
 
-  logic [SEQ_W-1:0] ack_ptr_n;
+  logic [ucie_pkg::SEQ_W-1:0] ack_ptr_n;
   always_comb begin
     ack_ptr_n = ack_ptr;
     if (nak_ok)      ack_ptr_n = rem_nak_seq;        // NAK(E) also ACKs E-1
@@ -129,13 +128,13 @@ module ucie_retry_tx
                          !do_tmo_replay && (outstanding != 0);
 
   logic             start_replay;
-  logic [SEQ_W-1:0] start_ptr;
+  logic [ucie_pkg::SEQ_W-1:0] start_ptr;
   assign start_replay = do_nak_replay || do_tmo_replay || do_rtr_replay;
   assign start_ptr    = do_nak_replay ? rem_nak_seq : ack_ptr;
 
   // ------------------------------------------------------- flit selection
   logic window_full;
-  assign window_full = (outstanding >= SEQ_W'(DEPTH));
+  assign window_full = (outstanding >= ucie_pkg::SEQ_W'(DEPTH));
 
   logic send_replay, send_new;
   assign send_replay = tx_en_i && replaying && !last_data;
@@ -145,37 +144,37 @@ module ucie_retry_tx
   assign pay_ready = send_new;
 
   logic [1:0]           cur_type;
-  logic [SEQ_W-1:0]     cur_seq;
-  logic [PAYLOAD_W-1:0] cur_pay;
+  logic [ucie_pkg::SEQ_W-1:0]     cur_seq;
+  logic [ucie_pkg::PAYLOAD_W-1:0] cur_pay;
   always_comb begin
-    cur_type = FT_NOP;
+    cur_type = ucie_pkg::FT_NOP;
     cur_seq  = '0;
     cur_pay  = '0;
     if (send_replay) begin
-      cur_type = FT_DATA;
+      cur_type = ucie_pkg::FT_DATA;
       cur_seq  = replay_ptr;
       cur_pay  = rbuf[replay_ptr[AW-1:0]];
     end else if (send_new) begin
-      cur_type = FT_DATA;
+      cur_type = ucie_pkg::FT_DATA;
       cur_seq  = tx_seq;
       cur_pay  = pay_data;
     end
   end
 
-  logic [HDR_W-1:0] cur_hdr;
+  logic [ucie_pkg::HDR_W-1:0] cur_hdr;
   assign cur_hdr = {cur_type,
-                    pend_valid ? pend_cmd : AC_NONE,
+                    pend_valid ? pend_cmd : ucie_pkg::AC_NONE,
                     cur_seq,
-                    pend_valid ? pend_seq : {SEQ_W{1'b0}}};
+                    pend_valid ? pend_seq : {ucie_pkg::SEQ_W{1'b0}}};
 
-  logic [CRC_W-1:0] cur_crc;
+  logic [ucie_pkg::CRC_W-1:0] cur_crc;
   ucie_crc16 u_crc (.data_i({cur_pay, cur_hdr}), .crc_o(cur_crc));
 
   // A pending NAK must not be overwritten by a "re-ACK" of older data,
   // otherwise the partner would never learn it has to replay.
   logic take_cmd;
   assign take_cmd = loc_cmd_valid &&
-                    !(pend_valid && pend_cmd == AC_NAK && loc_cmd == AC_ACK &&
+                    !(pend_valid && pend_cmd == ucie_pkg::AC_NAK && loc_cmd == ucie_pkg::AC_ACK &&
                       loc_cmd_seq != pend_seq);
 
   // ------------------------------------------------------------ registers
@@ -189,7 +188,7 @@ module ucie_retry_tx
       tmr        <= '0;
       nprog      <= '0;
       pend_valid <= 1'b0;
-      pend_cmd   <= AC_NONE;
+      pend_cmd   <= ucie_pkg::AC_NONE;
       pend_seq   <= '0;
       flit_valid <= 1'b0;
       flit       <= '0;

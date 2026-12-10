@@ -17,7 +17,6 @@
 // the link state machine re-sends requests periodically, so a dropped message
 // only costs time.
 // =============================================================================
-import ucie_pkg::*;
 module ucie_sb_tx
 #(
   parameter int DEPTH = 4
@@ -26,9 +25,9 @@ module ucie_sb_tx
   input  logic                rst_n,
 
   input  logic                push_a,
-  input  logic [SB_MSG_W-1:0] msg_a,
+  input  logic [ucie_pkg::SB_MSG_W-1:0] msg_a,
   input  logic                push_b,
-  input  logic [SB_MSG_W-1:0] msg_b,
+  input  logic [ucie_pkg::SB_MSG_W-1:0] msg_b,
 
   output logic                sb_out,
   output logic                busy_o,      // serializer active
@@ -37,7 +36,7 @@ module ucie_sb_tx
 
   localparam int AW = $clog2(DEPTH);
 
-  logic [SB_MSG_W-1:0] fifo [0:DEPTH-1];
+  logic [ucie_pkg::SB_MSG_W-1:0] fifo [0:DEPTH-1];
   logic [AW-1:0]       wr_ptr, rd_ptr;
   logic [AW:0]         count;
 
@@ -51,7 +50,7 @@ module ucie_sb_tx
   assign drop_o = (push_a && !acc_a) || (push_b && !acc_b);
 
   // ------------------------------------------------------------ serializer
-  logic [SB_MSG_W+1:0] shreg;     // {idle, data[63:0], start}
+  logic [ucie_pkg::SB_MSG_W+1:0] shreg;     // {idle, data[63:0], start}
   logic [6:0]          bits_left;
 
   assign pop    = (bits_left == 0) && (count != 0);
@@ -86,7 +85,7 @@ module ucie_sb_tx
         rd_ptr    <= rd_ptr + 1'b1;
         bits_left <= 7'd66;
       end else if (bits_left != 0) begin
-        shreg     <= {1'b0, shreg[SB_MSG_W+1:1]};
+        shreg     <= {1'b0, shreg[ucie_pkg::SB_MSG_W+1:1]};
         bits_left <= bits_left - 1'b1;
       end
     end
