@@ -336,7 +336,7 @@ flow/
   sim/                   Makefile: Verilator / Questa / VCS / Xcelium
   synth/                 Yosys scripts + generic synthesis stats
   openroad/              OpenROAD-flow-scripts config (Nangate45)
-  edaplayground/         flattened design.sv / testbench.sv for EDA Playground
+  edaplayground/         (generated) flattened files for EDA Playground
 scripts/                 regression, coverage merge, code-coverage report, UVM setup, EDA Playground export
 ```
 
