@@ -65,10 +65,14 @@ module ucie_phy_dir
 
       if (v) begin
         // flit drop: the receiver never sees this transfer
+        // (drop_data looks at the header in physical lane 0, so it is only
+        //  meant for tests without lane repair in this direction)
         if (cif.inject_drop[DIR] ||
+            (cif.drop_data[DIR] && d[15:14] == FT_DATA) ||
             (cif.drop_ppm[DIR] != 0 && $urandom_range(999_999) < cif.drop_ppm[DIR])) begin
           v = 1'b0;
           cif.inject_drop[DIR] = 1'b0;
+          if (d[15:14] == FT_DATA) cif.drop_data[DIR] = 1'b0;
           cif.n_drop[DIR]++;
         end
         // bit errors: flip 1..3 bits inside the 16 primary lanes

@@ -29,6 +29,9 @@
 //
 // Pacing: at most one DATA flit every 2 cycles (NOP in between) so the
 // receiver's 2-beat unpacker can never overflow.
+//
+// Output pipeline (for timing): select -> register -> CRC -> flit register,
+// i.e. a flit leaves 2 cycles after it is selected.
 // =============================================================================
 module ucie_retry_tx
 #(
@@ -116,8 +119,14 @@ module ucie_retry_tx
     else if (ack_ok) ack_ptr_n = rem_ack_seq + 1'b1;
   end
 
-  logic progress;
-  assign progress = (ack_ptr_n != ack_ptr);
+  logic progress, progress_q;
+  // Same as (ack_ptr_n != ack_ptr), written from the window checks so it is
+  // shallower: a valid ACK always moves the pointer (ack_off < outstanding),
+  // a valid NAK moves it unless it names ack_ptr itself.
+  assign progress = nak_ok ? (nak_off != '0) : ack_ok;
+  // TIMING: the watchdogs (replay timer, no-progress counter) look at a
+  // registered copy of 'progress'. Seeing progress one cycle late only
+  // delays a timeout by one cycle, which is harmless.
 
   // --------------------------------------------------------- replay start
   logic do_nak_replay, do_tmo_replay, do_rtr_replay;
@@ -167,8 +176,16 @@ module ucie_retry_tx
                     cur_seq,
                     pend_valid ? pend_seq : {ucie_pkg::SEQ_W{1'b0}}};
 
-  logic [ucie_pkg::CRC_W-1:0] cur_crc;
-  ucie_crc16 u_crc (.data_i({cur_pay, cur_hdr}), .crc_o(cur_crc));
+  // TIMING: two-stage output pipeline.
+  //   stage 1 (s1_*): the selected header + payload are registered
+  //   stage 2       : CRC of the registered flit, then the flit register
+  // so the ACK/NAK -> replay-select -> payload-mux logic and the 528-bit CRC
+  // tree are in different clock cycles.
+  logic                           s1_valid;
+  logic [ucie_pkg::HDR_W-1:0]     s1_hdr;
+  logic [ucie_pkg::PAYLOAD_W-1:0] s1_pay;
+  logic [ucie_pkg::CRC_W-1:0]     s1_crc;
+  ucie_crc16 u_crc (.data_i({s1_pay, s1_hdr}), .crc_o(s1_crc));
 
   // A pending NAK must not be overwritten by a "re-ACK" of older data,
   // otherwise the partner would never learn it has to replay.
@@ -187,9 +204,13 @@ module ucie_retry_tx
       last_data  <= 1'b0;
       tmr        <= '0;
       nprog      <= '0;
+      progress_q <= 1'b0;
       pend_valid <= 1'b0;
       pend_cmd   <= ucie_pkg::AC_NONE;
       pend_seq   <= '0;
+      s1_valid   <= 1'b0;
+      s1_hdr     <= '0;
+      s1_pay     <= '0;
       flit_valid <= 1'b0;
       flit       <= '0;
       escalate_o <= 1'b0;
@@ -201,15 +222,22 @@ module ucie_retry_tx
       last_data  <= 1'b0;
       tmr        <= '0;
       nprog      <= '0;
+      progress_q <= 1'b0;
       pend_valid <= 1'b0;
+      s1_valid   <= 1'b0;
       flit_valid <= 1'b0;
       escalate_o <= 1'b0;
     end else begin
       escalate_o <= 1'b0;
 
-      // ---- output flit
-      flit_valid <= tx_en_i;
-      if (tx_en_i) flit <= {cur_crc, cur_pay, cur_hdr};
+      // ---- output pipeline (stage 1: select, stage 2: CRC + flit)
+      s1_valid   <= tx_en_i;
+      if (tx_en_i) begin
+        s1_hdr <= cur_hdr;
+        s1_pay <= cur_pay;
+      end
+      flit_valid <= s1_valid && tx_en_i;     // drop the in-flight flit if the link stops
+      if (s1_valid) flit <= {s1_crc, s1_pay, s1_hdr};
       last_data  <= tx_en_i && (send_replay || send_new);
 
       // ---- pending ACK/NAK slot
@@ -242,14 +270,15 @@ module ucie_retry_tx
       end
 
       // ---- replay timer: runs while something is outstanding
-      if (!tx_en_i || progress || start_replay || outstanding == 0 || replaying)
+      progress_q <= progress;
+      if (!tx_en_i || progress_q || start_replay || outstanding == 0 || replaying)
         tmr <= '0;
       else if (tmr != TW'(TIMEOUT))
         tmr <= tmr + 1'b1;
 
       // ---- progress watchdog -> escalation to retrain
       if (do_nak_replay || do_tmo_replay) begin
-        if (progress) begin
+        if (progress_q) begin
           nprog <= 3'd1;
         end else if (nprog == 3'(MAX_REPLAY - 1)) begin
           nprog      <= '0;
@@ -257,7 +286,7 @@ module ucie_retry_tx
         end else begin
           nprog <= nprog + 1'b1;
         end
-      end else if (progress) begin
+      end else if (progress_q) begin
         nprog <= '0;
       end
     end

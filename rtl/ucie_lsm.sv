@@ -93,21 +93,34 @@ module ucie_lsm
   // --------------------------------------------------------- sideband decode
   logic [7:0]  op;
   logic [47:0] sbd;
-  assign op  = sb_rx_msg[7:0];
-  assign sbd = sb_rx_msg[55:8];
+  // TIMING: received sideband messages are registered once more before they
+  // are decoded, so decode and next-state logic start from a flop.
+  logic                          sbv_q;
+  logic [ucie_pkg::SB_MSG_W-1:0] sbm_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      sbv_q <= 1'b0;
+      sbm_q <= '0;
+    end else begin
+      sbv_q <= sb_rx_valid;
+      sbm_q <= sb_rx_msg;
+    end
+  end
+  assign op  = sbm_q[7:0];
+  assign sbd = sbm_q[55:8];
 
   logic ev_param_req, ev_param_rsp, ev_mask_req, ev_mask_rsp;
   logic ev_act_req, ev_act_rsp, ev_rtr_req, ev_rtr_rsp, ev_pm_req, ev_pm_rsp;
-  assign ev_param_req = sb_rx_valid && op == ucie_pkg::SB_PARAM_REQ;
-  assign ev_param_rsp = sb_rx_valid && op == ucie_pkg::SB_PARAM_RSP;
-  assign ev_mask_req  = sb_rx_valid && op == ucie_pkg::SB_MASK_REQ;
-  assign ev_mask_rsp  = sb_rx_valid && op == ucie_pkg::SB_MASK_RSP;
-  assign ev_act_req   = sb_rx_valid && op == ucie_pkg::SB_ACTIVE_REQ;
-  assign ev_act_rsp   = sb_rx_valid && op == ucie_pkg::SB_ACTIVE_RSP;
-  assign ev_rtr_req   = sb_rx_valid && op == ucie_pkg::SB_RETRAIN_REQ;
-  assign ev_rtr_rsp   = sb_rx_valid && op == ucie_pkg::SB_RETRAIN_RSP;
-  assign ev_pm_req    = sb_rx_valid && op == ucie_pkg::SB_PM_REQ;
-  assign ev_pm_rsp    = sb_rx_valid && op == ucie_pkg::SB_PM_RSP;
+  assign ev_param_req = sbv_q && op == ucie_pkg::SB_PARAM_REQ;
+  assign ev_param_rsp = sbv_q && op == ucie_pkg::SB_PARAM_RSP;
+  assign ev_mask_req  = sbv_q && op == ucie_pkg::SB_MASK_REQ;
+  assign ev_mask_rsp  = sbv_q && op == ucie_pkg::SB_MASK_RSP;
+  assign ev_act_req   = sbv_q && op == ucie_pkg::SB_ACTIVE_REQ;
+  assign ev_act_rsp   = sbv_q && op == ucie_pkg::SB_ACTIVE_RSP;
+  assign ev_rtr_req   = sbv_q && op == ucie_pkg::SB_RETRAIN_REQ;
+  assign ev_rtr_rsp   = sbv_q && op == ucie_pkg::SB_RETRAIN_RSP;
+  assign ev_pm_req    = sbv_q && op == ucie_pkg::SB_PM_REQ;
+  assign ev_pm_rsp    = sbv_q && op == ucie_pkg::SB_PM_RSP;
 
   logic alive;   // states in which we talk on the sideband at all
   assign alive = (state_q != ucie_pkg::LS_RESET) && (state_q != ucie_pkg::LS_LINKERROR);
@@ -122,14 +135,27 @@ module ucie_lsm
 
   logic [TW-1:0] st_cnt;
   logic          hs_timeout;
-  assign hs_timeout = (st_cnt == TW'(HS_TIMEOUT));
+  assign hs_timeout = (st_cnt == TW'(HS_TIMEOUT)) && !entered;
+
+  // "Too many bad lanes" is computed once, when a mask arrives (TIMING:
+  // keeps the 18-bit popcounts out of the next-state logic).
+  logic rx_bad_q, remote_bad_q;
 
   logic caps_ok;
   assign caps_ok = cfg_caps[ucie_pkg::CAP_68B] && remote_caps[ucie_pkg::CAP_68B] &&
                    cfg_caps[ucie_pkg::CAP_RETRY] && remote_caps[ucie_pkg::CAP_RETRY];
 
-  logic drained;
-  assign drained = outstanding_zero_i && packer_empty_i;
+  // TIMING: "TX side drained" is registered (the ACK -> outstanding-count
+  // path is long). Both conditions are sampled together: in the cycle the
+  // packer hands its last flit to retry_tx the packer is not yet empty, so a
+  // stale "nothing outstanding" can never be seen as drained. The flag is
+  // also ignored on the first cycle of a state.
+  logic drained_q, drained;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) drained_q <= 1'b0;
+    else        drained_q <= outstanding_zero_i && packer_empty_i;
+  end
+  assign drained = drained_q && !entered;
 
   // ------------------------------------------------------------ next state
   always_comb begin
@@ -143,9 +169,9 @@ module ucie_lsm
         else if (hs_timeout)                state_n = ucie_pkg::LS_LINKERROR;
 
       ucie_pkg::LS_LANE_TRAIN:
-        if (train_done_q && ucie_pkg::popcnt_lanes(rx_mask_o) > 5'(ucie_pkg::N_SPARE))       state_n = ucie_pkg::LS_LINKERROR;
+        if (train_done_q && rx_bad_q)                                state_n = ucie_pkg::LS_LINKERROR;
         else if (train_done_q && got_mask_req && got_mask_rsp)
-          state_n = (ucie_pkg::popcnt_lanes(remote_mask) > 5'(ucie_pkg::N_SPARE)) ? ucie_pkg::LS_LINKERROR : ucie_pkg::LS_LINKINIT;
+          state_n = remote_bad_q ? ucie_pkg::LS_LINKERROR : ucie_pkg::LS_LINKINIT;
         else if (hs_timeout)                                         state_n = ucie_pkg::LS_LINKERROR;
 
       ucie_pkg::LS_LINKINIT:
@@ -243,6 +269,8 @@ module ucie_lsm
       prev_q        <= ucie_pkg::LS_RESET;
       st_cnt        <= '0;
       req_tmr       <= '0;
+      rx_bad_q      <= 1'b0;
+      remote_bad_q  <= 1'b0;
       got_param_req <= 1'b0; got_param_rsp <= 1'b0;
       got_mask_req  <= 1'b0; got_mask_rsp  <= 1'b0;
       got_act_req   <= 1'b0; got_act_rsp   <= 1'b0;
@@ -261,11 +289,11 @@ module ucie_lsm
       state_q <= state_n;
 
       // time spent in the current state (for handshake time-outs)
-      if (state_n != state_q)          st_cnt <= '0;
-      else if (!hs_timeout)            st_cnt <= st_cnt + 1'b1;
+      if (entered)                          st_cnt <= '0;
+      else if (st_cnt != TW'(HS_TIMEOUT))   st_cnt <= st_cnt + 1'b1;
 
       // REQ re-send timer
-      if (state_n != state_q)          req_tmr <= '0;
+      if (entered)                     req_tmr <= '0;
       else if (sb_push_b)              req_tmr <= RW'(RESEND - 1);
       else if (req_tmr != 0)           req_tmr <= req_tmr - 1'b1;
 
@@ -276,6 +304,7 @@ module ucie_lsm
       if (to_sbinit) begin
         got_param_req <= 1'b0; got_param_rsp <= 1'b0;
         rx_mask_o     <= '0;   tx_mask_o     <= '0;
+        rx_bad_q      <= 1'b0; remote_bad_q  <= 1'b0;
       end
       if (to_train) begin
         got_mask_req <= 1'b0; got_mask_rsp <= 1'b0;
@@ -291,6 +320,7 @@ module ucie_lsm
         if (ev_mask_req) begin
           got_mask_req <= 1'b1;
           remote_mask  <= sbd[ucie_pkg::N_PHY-1:0];
+          remote_bad_q <= ucie_pkg::popcnt_lanes(sbd[ucie_pkg::N_PHY-1:0]) > 5'(ucie_pkg::N_SPARE);
           tx_mask_o    <= sbd[ucie_pkg::N_PHY-1:0];
         end
         if (ev_mask_rsp) got_mask_rsp <= 1'b1;
@@ -304,6 +334,7 @@ module ucie_lsm
       if (state_q == ucie_pkg::LS_LANE_TRAIN && !entered && train_done_i && !train_done_q) begin
         train_done_q <= 1'b1;
         rx_mask_o    <= train_mask_i;
+        rx_bad_q     <= ucie_pkg::popcnt_lanes(train_mask_i) > 5'(ucie_pkg::N_SPARE);
       end
 
       // ---------------- PM role / type
@@ -315,8 +346,10 @@ module ucie_lsm
       end
 
       // ---------------- statistics
-      if (state_n == ucie_pkg::LS_LANE_TRAIN && state_q != ucie_pkg::LS_LANE_TRAIN &&
-          state_q != ucie_pkg::LS_SBINIT && retrain_cnt_o != 16'hFFFF)
+      // (counted one cycle after entering LANE_TRAIN, from registered state,
+      //  so the next-state logic does not feed the 16-bit incrementer)
+      if (entered && state_q == ucie_pkg::LS_LANE_TRAIN &&
+          prev_q != ucie_pkg::LS_SBINIT && retrain_cnt_o != 16'hFFFF)
         retrain_cnt_o <= retrain_cnt_o + 1'b1;
 
       if (state_n == ucie_pkg::LS_LINKERROR && state_q != ucie_pkg::LS_LINKERROR) begin

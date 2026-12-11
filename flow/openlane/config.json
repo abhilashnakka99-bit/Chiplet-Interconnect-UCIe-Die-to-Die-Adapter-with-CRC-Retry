@@ -1,0 +1,30 @@
+{
+  "DESIGN_NAME": "ucie_d2d_adapter",
+  "VERILOG_FILES": [
+    "dir::../../rtl/ucie_pkg.sv",
+    "dir::../../rtl/ucie_crc16.sv",
+    "dir::../../rtl/ucie_tx_packer.sv",
+    "dir::../../rtl/ucie_rx_unpacker.sv",
+    "dir::../../rtl/ucie_retry_tx.sv",
+    "dir::../../rtl/ucie_retry_rx.sv",
+    "dir::../../rtl/ucie_sb_tx.sv",
+    "dir::../../rtl/ucie_sb_rx.sv",
+    "dir::../../rtl/ucie_lane_remap.sv",
+    "dir::../../rtl/ucie_lane_trainer.sv",
+    "dir::../../rtl/ucie_lsm.sv",
+    "dir::../../rtl/ucie_d2d_adapter.sv"
+  ],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 10,
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [
+    0,
+    0,
+    1600,
+    1600
+  ],
+  "PNR_SDC_FILE": "dir::ucie_d2d.sdc",
+  "SIGNOFF_SDC_FILE": "dir::ucie_d2d.sdc",
+  "RUN_HEURISTIC_DIODE_INSERTION": true,
+  "GRT_ANTENNA_ITERS": 10
+}

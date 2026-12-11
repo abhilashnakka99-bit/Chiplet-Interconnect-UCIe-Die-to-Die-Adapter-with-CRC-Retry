@@ -125,17 +125,38 @@ module ucie_d2d_adapter
     .sent_new_o(), .sent_replay_o(), .tx_seq_o(), .ack_ptr_o()
   );
 
-  ucie_lane_remap_tx u_remap_tx (.flit_i(tx_flit), .bad_mask_i(tx_mask), .phy_o(tx_mapped));
+  ucie_lane_remap_tx u_remap_tx (.clk, .rst_n, .flit_i(tx_flit), .bad_mask_i(tx_mask), .phy_o(tx_mapped));
 
-  assign phy_tx_valid = train_mode || tx_flit_valid;
-  assign phy_tx_data  = train_mode ? train_pattern : tx_mapped;
+  // Registered PHY outputs (TIMING: no logic between flop and output pin)
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      phy_tx_valid <= 1'b0;
+      phy_tx_data  <= '0;
+    end else begin
+      phy_tx_valid <= train_mode || tx_flit_valid;
+      phy_tx_data  <= train_mode ? train_pattern : tx_mapped;
+    end
+  end
 
   // ------------------------------------------------------------- RX path
-  ucie_lane_remap_rx u_remap_rx (.phy_i(phy_rx_data), .bad_mask_i(rx_mask), .flit_o(rx_flit));
+  ucie_lane_remap_rx u_remap_rx (.clk, .rst_n, .phy_i(phy_rx_data), .bad_mask_i(rx_mask), .flit_o(rx_flit));
+
+  // Register the de-mapped flit (TIMING: input pins -> remap -> flop)
+  logic                       rx_flit_valid_q;
+  logic [ucie_pkg::FLIT_W-1:0] rx_flit_q;
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      rx_flit_valid_q <= 1'b0;
+      rx_flit_q       <= '0;
+    end else begin
+      rx_flit_valid_q <= phy_rx_valid;
+      rx_flit_q       <= rx_flit;
+    end
+  end
 
   ucie_retry_rx u_retry_rx (
     .clk, .rst_n, .srst(retry_srst),
-    .rx_en_i(rx_en), .flit_valid(phy_rx_valid), .flit(rx_flit),
+    .rx_en_i(rx_en), .flit_valid(rx_flit_valid_q), .flit(rx_flit_q),
     .deliver_valid(dlv_valid), .deliver_data(dlv_data),
     .rem_ack_valid, .rem_ack_seq, .rem_nak_valid, .rem_nak_seq,
     .loc_cmd_valid, .loc_cmd, .loc_cmd_seq,
@@ -189,13 +210,18 @@ module ucie_d2d_adapter
   assign pl_link_up = (pl_state_sts == ucie_pkg::LS_ACTIVE);
 
   // ------------------------------------------------------------- counters
+  // (the replay event is registered first, TIMING: keeps the ACK/NAK window
+  //  checks out of the 16-bit incrementer; the count lags by one cycle)
+  logic replay_q;
   always_ff @(posedge clk or negedge rst_n) begin
     if (!rst_n) begin
       st_crc_err_cnt <= '0;
       st_replay_cnt  <= '0;
+      replay_q       <= 1'b0;
     end else begin
+      replay_q <= replay_nak || replay_tmo || replay_rtr;
       if (crc_err && st_crc_err_cnt != 16'hFFFF) st_crc_err_cnt <= st_crc_err_cnt + 1'b1;
-      if ((replay_nak || replay_tmo || replay_rtr) && st_replay_cnt != 16'hFFFF)
+      if (replay_q && st_replay_cnt != 16'hFFFF)
         st_replay_cnt <= st_replay_cnt + 1'b1;
     end
   end

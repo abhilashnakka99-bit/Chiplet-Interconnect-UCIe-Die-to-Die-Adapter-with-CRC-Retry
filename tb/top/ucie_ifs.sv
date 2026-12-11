@@ -69,6 +69,7 @@ interface ucie_chan_if (input logic clk);
   int unsigned      drop_ppm     [2];  // prob. a flit is dropped entirely
   bit               inject_crc   [2];  // one-shot: corrupt the next flit
   bit               inject_drop  [2];  // one-shot: drop the next flit
+  bit               drop_data    [2];  // one-shot: drop the next DATA flit
   logic [N_PHY-1:0] stuck_mask   [2];  // physical lanes stuck at 0
   bit               sb_corrupt   [2];  // one-shot: flip a bit of next SB frame
   int unsigned      latency;           // mainband latency in cycles (1..31)
