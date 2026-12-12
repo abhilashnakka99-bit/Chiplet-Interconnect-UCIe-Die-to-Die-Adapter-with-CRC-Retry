@@ -133,6 +133,8 @@ class ucie_ctrl extends uvm_component;
   // ---------------------------------------------------------------- errors
   task inject_crc_error(int dir);  cfg.chan_vif.inject_crc[dir]  = 1; endtask
   task inject_drop(int dir);       cfg.chan_vif.inject_drop[dir] = 1; endtask
+  // drop the next DATA flit (not an idle NOP); needs no lane repair active
+  task inject_data_drop(int dir);  cfg.chan_vif.drop_data[dir]   = 1; endtask
   task corrupt_sideband(int dir);  cfg.chan_vif.sb_corrupt[dir]  = 1; endtask
 
   // Corrupt EVERY sideband frame in one direction for n cycles.
@@ -160,6 +162,7 @@ class ucie_ctrl extends uvm_component;
       cfg.chan_vif.drop_ppm[d]     = 0;
       cfg.chan_vif.inject_crc[d]   = 0;
       cfg.chan_vif.inject_drop[d]  = 0;
+      cfg.chan_vif.drop_data[d]    = 0;
       cfg.chan_vif.sb_corrupt[d]   = 0;
     end
   endtask

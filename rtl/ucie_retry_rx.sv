@@ -20,6 +20,9 @@
 // replay timer recovers. This mirrors PCIe/UCIe "NAK scheduled" behaviour.
 //
 // Modulo-64 compare: diff = seq - E. diff in 1..31 => ahead, 32..63 => behind.
+//
+// Pipeline (for timing): stage B checks the CRC, stage C does the sequence
+// logic; outputs are registered after stage C.
 // =============================================================================
 module ucie_retry_rx
 (
@@ -54,18 +57,36 @@ module ucie_retry_rx
   output logic [ucie_pkg::SEQ_W-1:0]     exp_seq_o
 );
 
-  // ---------------------------------------------------------- decode
-  logic [ucie_pkg::HDR_W-1:0]     hdr;
-  logic [ucie_pkg::PAYLOAD_W-1:0] pay;
-  logic [ucie_pkg::CRC_W-1:0]     rx_crc, calc_crc;
-
-  assign hdr    = flit[ucie_pkg::HDR_W-1:0];
-  assign pay    = flit[ucie_pkg::HDR_W +: ucie_pkg::PAYLOAD_W];
-  assign rx_crc = flit[ucie_pkg::FLIT_W-1 -: ucie_pkg::CRC_W];
-
+  // ---------------------------------------------------------- stage B
+  // TIMING: the 528-bit CRC check gets its own clock cycle. Stage B
+  // registers the flit fields and the CRC verdict; stage C (below) makes the
+  // sequence-number decisions from these registers.
+  logic [ucie_pkg::CRC_W-1:0] in_crc, calc_crc;
+  assign in_crc = flit[ucie_pkg::FLIT_W-1 -: ucie_pkg::CRC_W];
   ucie_crc16 u_crc (.data_i(flit[ucie_pkg::CRC_DATA_W-1:0]), .crc_o(calc_crc));
 
-  logic [1:0]       h_type, h_ack;
+  logic                           v, crc_ok;      // stage-B registers
+  logic [ucie_pkg::HDR_W-1:0]     hdr;
+  logic [ucie_pkg::PAYLOAD_W-1:0] pay;
+
+  always_ff @(posedge clk or negedge rst_n) begin
+    if (!rst_n) begin
+      v      <= 1'b0;
+      crc_ok <= 1'b0;
+      hdr    <= '0;
+      pay    <= '0;
+    end else if (srst) begin
+      v      <= 1'b0;
+    end else begin
+      v      <= rx_en_i && flit_valid;
+      crc_ok <= (calc_crc == in_crc);
+      hdr    <= flit[ucie_pkg::HDR_W-1:0];
+      pay    <= flit[ucie_pkg::HDR_W +: ucie_pkg::PAYLOAD_W];
+    end
+  end
+
+  // ---------------------------------------------------------- stage C decode
+  logic [1:0]                 h_type, h_ack;
   logic [ucie_pkg::SEQ_W-1:0] h_seq, h_ackseq;
   assign h_type   = hdr[15:14];
   assign h_ack    = hdr[13:12];
@@ -73,13 +94,11 @@ module ucie_retry_rx
   assign h_ackseq = hdr[5:0];
 
   logic [ucie_pkg::SEQ_W-1:0] exp_seq;
-  logic             nak_sched;
+  logic                       nak_sched;
   assign exp_seq_o = exp_seq;
 
-  logic             v, crc_ok, is_data;
+  logic                       is_data;
   logic [ucie_pkg::SEQ_W-1:0] diff;
-  assign v       = rx_en_i && flit_valid;
-  assign crc_ok  = (calc_crc == rx_crc);
   assign is_data = (h_type == ucie_pkg::FT_DATA);
   assign diff    = h_seq - exp_seq;
 

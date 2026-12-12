@@ -41,7 +41,7 @@
 
 * Regression: 13 tests × 3 seeds = **39/39 pass** ([`results/regression_summary.txt`](results/regression_summary.txt)).
 * Functional coverage: **95/95 bins = 100%** ([`results/functional_coverage.md`](results/functional_coverage.md)).
-* Code coverage (RTL): **96.6% line, 96.3% branch, 71.0% toggle** ([`results/code_coverage.md`](results/code_coverage.md)).
+* Code coverage (RTL): **96.9% line, 96.6% branch, 68.6% toggle** ([`results/code_coverage.md`](results/code_coverage.md)).
 
 ## 4. Code-coverage waivers
 

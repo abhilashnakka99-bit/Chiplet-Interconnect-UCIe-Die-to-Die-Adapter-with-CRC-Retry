@@ -91,7 +91,7 @@ module tb_top;
   initial begin
     for (int d = 0; d < 2; d++) begin
       chan.flit_err_ppm[d] = 0;  chan.drop_ppm[d]    = 0;
-      chan.inject_crc[d]   = 0;  chan.inject_drop[d] = 0;
+      chan.inject_crc[d]   = 0;  chan.inject_drop[d] = 0;  chan.drop_data[d] = 0;
       chan.stuck_mask[d]   = '0; chan.sb_corrupt[d]  = 0;
       chan.n_corrupt[d]    = 0;  chan.n_drop[d]      = 0;  chan.n_sb_corrupt[d] = 0;
     end

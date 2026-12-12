@@ -217,14 +217,18 @@ module ucie_fdi_sva
     return (s == LS_LANE_TRAIN) || (s == LS_ACTIVE) || (s == LS_PM_DRAIN) || (s == LS_PM_WAIT);
   endfunction
 
-  // Received data only appears in states where the RX path is enabled
-  // (plus up to 3 cycles of pipeline drain after leaving them).
+  // Received data only appears in states where the RX path is enabled, plus
+  // the RX pipeline drain after leaving them (remap reg, CRC stage, decide,
+  // unpacker: up to 5 cycles).
   ap_rx_only_when_up: assert property (pl_valid |->
-      rx_up(pl_state_sts) || rx_up($past(pl_state_sts)) ||
-      rx_up($past(pl_state_sts, 2)) || rx_up($past(pl_state_sts, 3)))
+      rx_up(pl_state_sts) || rx_up($past(pl_state_sts)) || rx_up($past(pl_state_sts, 2)) ||
+      rx_up($past(pl_state_sts, 3)) || rx_up($past(pl_state_sts, 4)) || rx_up($past(pl_state_sts, 5)))
     else $error("[SVA] fdi: pl_valid while link down (state %0d)", pl_state_sts);
 
-  // Mainband is silent outside training / active states.
-  ap_phy_quiet: assert property (phy_tx_valid |-> tx_up(pl_state_sts) || tx_up($past(pl_state_sts)))
+  // Mainband is silent outside training / active states (plus the TX
+  // pipeline: select, CRC, PHY output register = up to 3 cycles).
+  ap_phy_quiet: assert property (phy_tx_valid |->
+      tx_up(pl_state_sts) || tx_up($past(pl_state_sts)) ||
+      tx_up($past(pl_state_sts, 2)) || tx_up($past(pl_state_sts, 3)))
     else $error("[SVA] fdi: mainband driven in state %0d", pl_state_sts);
 endmodule

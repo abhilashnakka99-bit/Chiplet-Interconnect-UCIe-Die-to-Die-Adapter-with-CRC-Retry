@@ -84,7 +84,7 @@ class ucie_drop_test extends ucie_base_test;
       traffic(400, 400, 0, 2);
       repeat (40) begin
         env.ctrl.cycles($urandom_range(200, 10));
-        env.ctrl.inject_drop($urandom_range(1, 0));
+        env.ctrl.inject_data_drop($urandom_range(1, 0));   // a DATA flit, not a NOP
       end
     join
     // phase 2: sparse traffic + random drops -> lost tail flits / lost ACKs
@@ -94,6 +94,13 @@ class ucie_drop_test extends ucie_base_test;
     traffic(150, 150, 20, 400);
     env.ctrl.clear_errors();
     drain();
+    // phase 3: one lone flit per direction, dropped, then silence. Nothing
+    //          follows it, so only the replay timer can recover it.
+    for (int d = 0; d < 2; d++) begin
+      env.ctrl.inject_data_drop(d);
+      traffic(d == 0 ? 1 : 0, d == 1 ? 1 : 0);
+      drain();
+    end
     for (int d = 0; d < 2; d++) begin
       expect_event(d, ucie_link_evt::EV_SEQ_AHEAD,  "dropped flit must create a sequence gap");
       expect_event(d, ucie_link_evt::EV_REPLAY_TMO, "lost tail flit must time out");

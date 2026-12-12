@@ -63,41 +63,41 @@ Merged from 39 test runs.  **Total: 95/95 bins = 100.0%**
 
 | Bin | Hits | Hit by |
 |---|---|---|
-| `EV_CRC_ERR` | 2360 | ber, corner, crc_err, lane_repair, stress |
-| `EV_SEQ_AHEAD` | 2718 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
-| `EV_SEQ_DUP` | 5938 | ber, corner, cov_closure, crc_err, drop, lane_repair, retrain, sb_err, stress |
-| `EV_NAK_SENT` | 1006 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
-| `EV_REPLAY_NAK` | 968 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
-| `EV_REPLAY_TMO` | 71 | ber, corner, cov_closure, drop, lane_repair, stress |
-| `EV_REPLAY_RTR` | 65 | corner, cov_closure, lane_repair, retrain, sb_err, stress |
+| `EV_CRC_ERR` | 2496 | ber, corner, crc_err, lane_repair, stress |
+| `EV_SEQ_AHEAD` | 3295 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
+| `EV_SEQ_DUP` | 6836 | ber, cov_closure, crc_err, drop, lane_repair, retrain, sb_err, stress |
+| `EV_NAK_SENT` | 1051 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
+| `EV_REPLAY_NAK` | 1001 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
+| `EV_REPLAY_TMO` | 89 | ber, corner, cov_closure, drop, lane_repair, stress |
+| `EV_REPLAY_RTR` | 68 | corner, cov_closure, lane_repair, retrain, sb_err, stress |
 | `EV_ESCALATE` | 10 | corner, lane_repair, stress |
 
 ## replay_x_depth
 
 | Bin | Hits | Hit by |
 |---|---|---|
-| `EV_REPLAY_NAK@one` | 16 | ber |
-| `EV_REPLAY_NAK@low` | 518 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
-| `EV_REPLAY_NAK@high` | 227 | ber, stress |
-| `EV_REPLAY_NAK@full` | 207 | stress |
-| `EV_REPLAY_TMO@one` | 10 | corner, drop |
-| `EV_REPLAY_TMO@low` | 1 | drop |
-| `EV_REPLAY_TMO@high` | 3 | cov_closure |
-| `EV_REPLAY_TMO@full` | 57 | ber, corner, cov_closure, lane_repair, stress |
+| `EV_REPLAY_NAK@one` | 9 | ber |
+| `EV_REPLAY_NAK@low` | 381 | ber, crc_err, drop, lane_repair, retrain, stress |
+| `EV_REPLAY_NAK@high` | 381 | ber, corner, crc_err, drop, lane_repair, retrain, stress |
+| `EV_REPLAY_NAK@full` | 230 | stress |
+| `EV_REPLAY_TMO@one` | 20 | drop |
+| `EV_REPLAY_TMO@low` | 3 | drop |
+| `EV_REPLAY_TMO@high` | 4 | ber, cov_closure |
+| `EV_REPLAY_TMO@full` | 62 | ber, corner, cov_closure, lane_repair, stress |
 | `EV_REPLAY_RTR@one` | 3 | cov_closure |
-| `EV_REPLAY_RTR@low` | 16 | retrain, sb_err |
-| `EV_REPLAY_RTR@high` | 4 | stress |
-| `EV_REPLAY_RTR@full` | 42 | corner, lane_repair, retrain, sb_err, stress |
+| `EV_REPLAY_RTR@low` | 14 | retrain, sb_err |
+| `EV_REPLAY_RTR@high` | 4 | retrain, stress |
+| `EV_REPLAY_RTR@full` | 47 | corner, lane_repair, retrain, sb_err, stress |
 
 ## tx_window_level
 
 | Bin | Hits | Hit by |
 |---|---|---|
-| `empty` | 1094 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `1-3` | 12388 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `4-7` | 23906 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `8-11` | 2034 | ber, corner, cov_closure, lane_repair, retrain, sb_err, stress |
-| `12-15` | 12229 | ber, corner, cov_closure, lane_repair, retrain, sb_err, stress |
+| `empty` | 1045 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `1-3` | 1996 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `4-7` | 27068 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `8-11` | 8728 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `12-15` | 12820 | ber, corner, cov_closure, lane_repair, retrain, sb_err, stress |
 
 ## lane_repair_count
 
@@ -123,8 +123,8 @@ Merged from 39 test runs.  **Total: 95/95 bins = 100.0%**
 |---|---|---|
 | `PARAM_REQ` | 228 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `PARAM_RSP` | 111 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `MASK_REQ` | 385 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `MASK_RSP` | 262 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `MASK_REQ` | 384 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `MASK_RSP` | 260 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `ACTIVE_REQ` | 259 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `ACTIVE_RSP` | 258 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `RETRAIN_REQ` | 91 | corner, cov_closure, lane_repair, pm, retrain, sb_err, stress |
@@ -163,11 +163,11 @@ Merged from 39 test runs.  **Total: 95/95 bins = 100.0%**
 
 | Bin | Hits | Hit by |
 |---|---|---|
-| `kind:random` | 11998 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `kind:zeros` | 11699 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `kind:ones` | 8290 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `kind:alt` | 10005 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `kind:random` | 12000 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `kind:zeros` | 11700 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `kind:ones` | 8291 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `kind:alt` | 10007 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `kind:incr` | 9659 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
 | `gap:back2back` | 20333 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `gap:1-3` | 29259 | ber, corner, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
-| `gap:4+` | 2059 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `gap:1-3` | 29261 | ber, corner, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |
+| `gap:4+` | 2063 | ber, corner, cov_closure, crc_err, drop, lane_fail, lane_repair, param_mismatch, pm, retrain, sb_err, smoke, stress |

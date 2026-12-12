@@ -3,24 +3,25 @@
 
 === ucie_d2d_adapter ===
 
-        +----------Local Count, excluding submodules.
-        | 
-    15764 wires
-    79261 wire bits
-      401 public wires
-    27377 public wire bits
-       26 ports
-     1849 port bits
-    56476 cells
-     8906   $_AND_
-        6   $_DFFE_PN0N_
-     3438   $_DFFE_PN0P_
-        1   $_DFFE_PN1P_
-     8448   $_DFFE_PP_
-       60   $_DFF_PN0_
-    14822   $_MUX_
-     8611   $_NOT_
-     9964   $_OR_
-     2208   $_XOR_
-       12   $scopeinfo
+   Number of wires:               5243
+   Number of wire bits:          74265
+   Number of public wires:         413
+   Number of public wire bits:   27604
+   Number of ports:                 26
+   Number of port bits:           1849
+   Number of memories:               0
+   Number of memory bits:            0
+   Number of processes:              0
+   Number of cells:              51110
+     $_AND_                      12109
+     $_DFFE_PN0N_                  535
+     $_DFFE_PN0P_                 3954
+     $_DFFE_PN1P_                    1
+     $_DFFE_PP_                   8448
+     $_DFF_PN0_                   1378
+     $_MUX_                       4204
+     $_NOT_                       1295
+     $_OR_                       12027
+     $_XOR_                       7147
+     $scopeinfo                     12
 

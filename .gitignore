@@ -13,3 +13,4 @@ xcelium.d/
 flow/edaplayground/
 # fetched by scripts/setup_uvm.sh
 third_party/
+flow/sta/out/
