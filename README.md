@@ -332,8 +332,10 @@ These are real issues the environment caught while this project was built. They 
 
 ## 4. How to run
 
-### 4.1 Free: Verilator (Linux/WSL, Verilator ≥ 5.04x)
+### 4.1 Free: Verilator (Linux/WSL, Verilator ≥ 5.048)
 ```bash
+./scripts/check_env.sh                         # what is installed / missing
+./scripts/check_env.sh --install               # once: apt packages, Verilator v5.050 from source, UVM
 ./scripts/setup_uvm.sh                         # once: fetch UVM (chipsalliance/uvm-verilator)
 make -C flow/sim build                              # ~3 min compile
 make -C flow/sim run TEST=ucie_lane_repair_test SEED=7
@@ -341,7 +343,8 @@ make -C flow/sim run TEST=ucie_smoke_test PLUSARGS=+WAVES   # dumps flow/sim/out
 ./scripts/run_regression.sh                    # all tests x 3 seeds + coverage report
 ./scripts/run_codecov.sh                       # RTL line/branch/toggle coverage
 ```
-Verilator needs a C++20 compiler and `z3` (for constrained random). Use `SEEDS="1 2 3 4 5"`
+Verilator needs a C++20 compiler and `z3` (for constrained random). Ubuntu's `apt install verilator`
+is too old for UVM, which is why `check_env.sh --install` builds the release from source. Use `SEEDS="1 2 3 4 5"`
 to widen the regression.
 
 ### 4.2 Free: EDA Playground (Questa / VCS / Xcelium in the browser)
@@ -395,7 +398,7 @@ flow/
   openroad/              OpenROAD-flow-scripts config (Nangate45)
   edaplayground/         (generated) flattened files for EDA Playground
 scripts/                 regression, coverage merge, code-coverage report, UVM setup, EDA Playground export,
-                         CRC mask generator, pre-layout timing
+                         CRC mask generator, pre-layout timing, environment check/installer
 ```
 
 **Beginner reading order:** `ucie_pkg.sv` → `ucie_tx_packer.sv` → `ucie_retry_tx.sv` →
